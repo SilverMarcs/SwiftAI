@@ -2,23 +2,31 @@
 //  ContentView.swift
 //  SwiftAI
 //
-//  Created by Zabir Raihan on 05/10/2025.
+//  Created by Zabir Raihan on 04/10/2025.
 //
 
 import SwiftUI
 
 struct ContentView: View {
+    let settings: AppSettings
+    @State private var service: OpenAIService?
+    
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        NavigationStack {
+            if let service {
+                ChatView(service: service)
+            } else {
+                ProgressView()
+            }
         }
-        .padding()
+        .onAppear {
+            if service == nil {
+                service = OpenAIService(settings: settings)
+            }
+        }
     }
 }
 
 #Preview {
-    ContentView()
+    ContentView(settings: AppSettings())
 }
