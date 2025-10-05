@@ -14,17 +14,8 @@ struct ChatCompletionRequest: Codable {
     let messages: [ChatRequestMessage]
     let stream: Bool
     let temperature: Double?
-    let maxTokens: Int?
+    let max_tokens: Int?
     let tools: [Tool]?
-    
-    enum CodingKeys: String, CodingKey {
-        case model
-        case messages
-        case stream
-        case temperature
-        case maxTokens = "max_tokens"
-        case tools
-    }
     
     struct Tool: Codable {
         let type: String
@@ -99,25 +90,13 @@ struct ChatStreamResponse: Codable {
     struct StreamChoice: Codable {
         let index: Int
         let delta: Delta
-        let finishReason: String?
-        
-        enum CodingKeys: String, CodingKey {
-            case index
-            case delta
-            case finishReason = "finish_reason"
-        }
+        let finish_reason: String?
     }
     
     struct Delta: Codable {
         let role: String?
         let content: String?
-        let toolCalls: [ToolCall]?
-        
-        enum CodingKeys: String, CodingKey {
-            case role
-            case content
-            case toolCalls = "tool_calls"
-        }
+        let tool_calls: [ToolCall]?
     }
     
     struct ToolCall: Codable {

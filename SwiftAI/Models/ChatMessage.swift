@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftUI
+import OpenAI
 
 struct ChatMessage: Identifiable, Equatable, Hashable {
     let id: UUID = UUID()
@@ -29,5 +30,36 @@ struct ChatMessage: Identifiable, Equatable, Hashable {
     
     mutating func appendContent(_ delta: String) {
         self.content += delta
+    }
+    
+    func toAPIMessage() -> ChatRequestMessage? {
+        switch role {
+        case .system:
+            return ChatRequestMessage(
+                role: role,
+                content: [MessageContent(text: content)]
+            )
+            
+        case .user:
+            if let imageData = imageData {
+                let imageURL = OpenAIClient.imageDataURL(from: imageData)
+                let parts: [MessageContent] = [
+                    MessageContent(text: content),
+                    MessageContent(image: MessageContent.ImageURL(url: imageURL, detail: "auto"))
+                ]
+                return ChatRequestMessage(role: role, content: parts)
+            } else {
+                return ChatRequestMessage(role: role, content: [MessageContent(text: content)])
+            }
+            
+        case .assistant:
+            return ChatRequestMessage(
+                role: role,
+                content: [MessageContent(text: content)]
+            )
+            
+        case .tool:
+            return nil
+        }
     }
 }

@@ -23,8 +23,8 @@ struct MessageRow: View {
                    let uiImage = UIImage(data: imageData) {
                     Image(uiImage: uiImage)
                         .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: 200)
+                        .scaledToFill()
+                        .frame(maxWidth: 200, maxHeight: 200)
                         .cornerRadius(8)
                 }
                 

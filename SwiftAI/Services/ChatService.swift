@@ -80,7 +80,7 @@ class ChatService {
         defer { isLoading = false }
         
         do {
-            let requestMessages = convertToAPIMessages()
+            let requestMessages = messages.compactMap { $0.toAPIMessage() }
             let stream = client.streamChatCompletion(messages: requestMessages)
             
             for try await result in stream {
@@ -96,56 +96,13 @@ class ChatService {
                 }
                 
                 // Handle tool calls if needed (can be extended later)
-                if let toolCalls = choice.delta.toolCalls {
+                if let toolCalls = choice.delta.tool_calls {
                     // Tool calling support can be added here
                     print("Tool calls received: \(toolCalls)")
                 }
             }
         } catch {
             print("Error: \(error.localizedDescription)")
-        }
-    }
-    
-    private func convertToAPIMessages() -> [ChatRequestMessage] {
-        messages.compactMap { message in
-            switch message.role {
-            case .system:
-                return ChatRequestMessage(
-                    role: message.role,
-                    content: [MessageContent(type: "text", text: message.content, imageUrl: nil)]
-                )
-                
-            case .developer:
-                return ChatRequestMessage(
-                    role: message.role,
-                    content: [MessageContent(type: "text", text: message.content, imageUrl: nil)]
-                )
-                
-            case .user:
-                if let imageData = message.imageData {
-                    let imageURL = OpenAIClient.imageDataURL(from: imageData)
-                    let parts: [MessageContent] = [
-                        MessageContent(type: "text", text: message.content, imageUrl: nil),
-                        MessageContent(
-                            type: "image_url",
-                            text: nil,
-                            imageUrl: MessageContent.ImageURL(url: imageURL, detail: "auto")
-                        )
-                    ]
-                    return ChatRequestMessage(role: message.role, content: parts)
-                } else {
-                    return ChatRequestMessage(role: message.role, content: [MessageContent(type: "text", text: message.content, imageUrl: nil)])
-                }
-                
-            case .assistant:
-                return ChatRequestMessage(
-                    role: message.role,
-                    content: [MessageContent(type: "text", text: message.content, imageUrl: nil)]
-                )
-                
-            case .tool:
-                return nil
-            }
         }
     }
     

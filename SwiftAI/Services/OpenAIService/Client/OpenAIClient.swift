@@ -14,7 +14,7 @@ class OpenAIClient {
     let baseURL: String
     let model: String
     
-    init(apiKey: String, baseURL: String = "https://api.openai.com/v1", model: String = "gpt-4o") {
+    init(apiKey: String, baseURL: String = "https://api.openai.com/v1", model: String = "gpt-5-nano") {
         self.apiKey = apiKey
         self.baseURL = baseURL.hasSuffix("/") ? String(baseURL.dropLast()) : baseURL
         self.model = model
@@ -34,7 +34,7 @@ class OpenAIClient {
                         messages: messages,
                         stream: true,
                         temperature: temperature,
-                        maxTokens: maxTokens,
+                        max_tokens: maxTokens,
                         tools: tools
                     )
                     

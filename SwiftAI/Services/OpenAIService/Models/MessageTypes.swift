@@ -13,24 +13,34 @@ enum MessageRole: String, Codable {
     case system
     case user
     case assistant
-    case developer
     case tool
 }
 
+enum MessageContentType: String, Codable {
+    case text
+    case imageUrl = "image_url"
+}
+
 struct MessageContent: Codable {
-    var type: String
+    var type: MessageContentType
     var text: String?
-    var imageUrl: ImageURL?
-    
-    enum CodingKeys: String, CodingKey {
-        case type
-        case text
-        case imageUrl = "image_url"
-    }
+    var image_url: ImageURL?
     
     struct ImageURL: Codable {
         let url: String
         let detail: String?
+    }
+    
+    init(text: String) {
+        self.type = .text
+        self.text = text
+        self.image_url = nil
+    }
+    
+    init(image: ImageURL) {
+        self.type = .imageUrl
+        self.text = nil
+        self.image_url = image
     }
 }
 
