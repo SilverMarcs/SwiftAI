@@ -14,24 +14,33 @@ struct ToolCallView: View {
     @State private var isExpanded = false
     
     var body: some View {
-        // Use tool-specific view if available
-        switch toolCall.name {
-        case "generate_color_swatch":
-            colorSwatchView
-        case "get_current_time":
-            timeToolView
-        case "calculator":
-            calculatorView
-        case "generate_image":
-            imageGenerateView
-        case "edit_image":
-            imageEditView
-        default:
-            defaultView
+        Group {
+            // Use tool-specific view if available
+            switch toolCall.name {
+            case "generate_color_swatch":
+                colorSwatchView
+            case "get_current_time":
+                timeToolView
+            case "calculator":
+                calculatorView
+            case "generate_image":
+                imageGenerateView
+            case "edit_image":
+                imageEditView
+            default:
+                defaultView
+            }
         }
-    }
-    
-    // Color swatch specific view
+        .onAppear {
+            print("DEBUG: ToolCallView appeared for tool '\(toolCall.name)', id: \(toolCall.id), result: '\(toolCall.result ?? "nil")', dataSize: \(toolCall.resultData?.count ?? 0)")
+        }
+        .onChange(of: toolCall.result) { oldValue, newValue in
+            print("DEBUG: ToolCallView result changed from '\(oldValue ?? "nil")' to '\(newValue ?? "nil")'")
+        }
+        .onChange(of: toolCall.resultData) { oldValue, newValue in
+            print("DEBUG: ToolCallView resultData changed from \(oldValue?.count ?? 0) to \(newValue?.count ?? 0) bytes")
+        }
+    }    // Color swatch specific view
     private var colorSwatchView: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -139,12 +148,32 @@ struct ToolCallView: View {
                 Spacer()
             }
             
-            if let resultData = toolCall.resultData, let image = UIImage(data: resultData) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxHeight: 400)
-                    .cornerRadius(12)
+            if let resultData = toolCall.resultData {
+                Text("DEBUG: ToolCallView - resultData exists, size: \(resultData.count)")
+                if resultData.count > 8 {
+                    let header = resultData.prefix(8).map { String(format: "%02x", $0) }.joined(separator: " ")
+                    Text("DEBUG: ToolCallView - Data header: \(header)")
+                }
+                if let image = UIImage(data: resultData) {
+                    Text("DEBUG: ToolCallView - UIImage created successfully, size: \(image.size)")
+                    VStack(spacing: 4) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: 300, maxHeight: 300)
+                            .cornerRadius(12)
+                            .background(Color.gray.opacity(0.1))
+                        
+                        Text("Image: \(Int(image.size.width))×\(Int(image.size.height)) • \(resultData.count) bytes")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    Text("DEBUG: ToolCallView - Failed to create UIImage from data")
+                    Text("Failed to create image from data (\(resultData.count) bytes)")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
             } else if toolCall.result?.starts(with: "Error:") == true {
                 Text(toolCall.result ?? "")
                     .font(.caption)
@@ -153,6 +182,29 @@ struct ToolCallView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color(.systemRed).opacity(0.1))
                     .cornerRadius(6)
+            } else if let result = toolCall.result {
+                // Show result text if no image data but we have a result
+                Text(result)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(.systemGray).opacity(0.1))
+                    .cornerRadius(6)
+                
+                if let resultData = toolCall.resultData {
+                    Text("Image data present but invalid: \(resultData.count) bytes")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                } else {
+                    Text("No image data received")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
+            } else {
+                Text("No result or data available")
+                    .font(.caption)
+                    .foregroundStyle(.gray)
             }
         }
         .padding(10)
@@ -189,6 +241,25 @@ struct ToolCallView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color(.systemRed).opacity(0.1))
                     .cornerRadius(6)
+            } else if let result = toolCall.result {
+                // Show result text if no image data but we have a result
+                Text(result)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(.systemGray).opacity(0.1))
+                    .cornerRadius(6)
+                
+                if let resultData = toolCall.resultData {
+                    Text("Image data present but invalid: \(resultData.count) bytes")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                } else {
+                    Text("No image data received")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
             }
         }
         .padding(10)

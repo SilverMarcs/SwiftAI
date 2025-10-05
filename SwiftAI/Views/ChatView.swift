@@ -17,9 +17,10 @@ struct ChatView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                ForEach(service.messages, id: \.self) { message in
+                ForEach(service.messages, id: \.id) { message in
                     MessageRow(message: message)
                 }
+                .id(service.updateTrigger) // Force re-render when updateTrigger changes
                 
                 if service.isLoading {
                     ProgressView()

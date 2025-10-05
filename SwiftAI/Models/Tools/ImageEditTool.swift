@@ -135,14 +135,27 @@ struct ImageEditTool: Tool {
                 if status == "completed" {
                     if let outputs = dataObj["outputs"] as? [String],
                        let imageUrl = outputs.first {
-                        // Download the image
-                        if let url = URL(string: imageUrl),
-                           let imageData = try? Data(contentsOf: url) {
-                            return ToolResult(text: taskDescription, data: imageData)
+                        print("DEBUG: Edit Image URL received: \(imageUrl)")
+                        // Download the image asynchronously
+                        if let url = URL(string: imageUrl) {
+                            do {
+                                print("DEBUG: Starting edit image download from: \(url)")
+                                let (imageData, response) = try await URLSession.shared.data(from: url)
+                                print("DEBUG: Edit image download completed. Size: \(imageData.count) bytes")
+                                if let httpResponse = response as? HTTPURLResponse {
+                                    print("DEBUG: Edit HTTP status: \(httpResponse.statusCode)")
+                                }
+                                return ToolResult(text: taskDescription, data: imageData)
+                            } catch {
+                                print("DEBUG: Edit image download failed: \(error)")
+                                return ToolResult(text: "Error: Failed to download image from URL - \(error.localizedDescription)")
+                            }
                         } else {
-                            return ToolResult(text: "Error: Failed to download image from URL")
+                            print("DEBUG: Invalid edit image URL: \(imageUrl)")
+                            return ToolResult(text: "Error: Invalid image URL")
                         }
                     } else {
+                        print("DEBUG: No outputs in edit response")
                         return ToolResult(text: "Error: No output URL in response")
                     }
                 } else if status == "failed" {

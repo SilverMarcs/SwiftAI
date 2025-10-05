@@ -19,6 +19,7 @@ class ChatService {
     var selectedImageData: Data?
     
     var expandColor = false
+    var updateTrigger = 0 // Force UI updates
     
     func sendMessage(proxy: ScrollViewProxy) async {
         expandColor = true
@@ -175,6 +176,7 @@ class ChatService {
         for var toolCall in toolCalls {
             // Execute the tool with full message history
             let result = await ToolRegistry.executeTool(name: toolCall.name, arguments: toolCall.arguments, messages: messages)
+            print("DEBUG: ChatService - Tool result: text='\(result.text)', dataSize=\(result.data?.count ?? 0)")
             toolCall.result = result.text
             toolCall.resultData = result.data
             
@@ -195,10 +197,25 @@ class ChatService {
                 // For tools that don't need follow-up, just update the assistant message
                 if let lastIndex = messages.indices.last, messages[lastIndex].role == .assistant {
                     var msg = messages[lastIndex]
-                    if let idx = msg.toolCalls.firstIndex(where: { $0.id == toolCall.id }) {
-                        msg.toolCalls[idx] = toolCall
-                        messages[lastIndex] = msg
+                    var updatedToolCalls = msg.toolCalls
+                    if let idx = updatedToolCalls.firstIndex(where: { $0.id == toolCall.id }) {
+                        print("DEBUG: ChatService - Updating toolCall \(toolCall.id) with result: '\(toolCall.result ?? "nil")', dataSize: \(toolCall.resultData?.count ?? 0)")
+                        updatedToolCalls[idx] = toolCall
+                        let newMessage = ChatMessage(
+                            role: msg.role,
+                            content: msg.content,
+                            imageData: msg.imageData,
+                            toolCalls: updatedToolCalls,
+                            createdAt: msg.createdAt
+                        )
+                        messages[lastIndex] = newMessage
+                        updateTrigger += 1 // Force UI update
+                        print("DEBUG: ChatService - Message replaced, toolCalls count: \(messages[lastIndex].toolCalls.count), updateTrigger: \(updateTrigger)")
+                    } else {
+                        print("DEBUG: ChatService - Could not find toolCall with id \(toolCall.id)")
                     }
+                } else {
+                    print("DEBUG: ChatService - No assistant message found to update")
                 }
             }
         }

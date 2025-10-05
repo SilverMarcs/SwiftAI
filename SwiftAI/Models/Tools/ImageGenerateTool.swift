@@ -59,27 +59,37 @@ struct ImageGenerateTool: Tool {
         
         request.httpBody = jsonData
         
-        // Submit task and get request ID
-        do {
-            let (data, _) = try await URLSession.shared.data(for: request)
-            
-            // Parse response to get request ID
-            guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let dataObj = json["data"] as? [String: Any],
-                  let requestId = dataObj["id"] as? String else {
-                if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                   let errorMessage = json["error"] as? String {
-                    return ToolResult(text: "Error: \(errorMessage)")
-                } else {
-                    return ToolResult(text: "Error: Failed to parse response")
+            do {
+                let (data, _) = try await URLSession.shared.data(for: request)
+                print("DEBUG: Initial API response received. Size: \(data.count) bytes")
+                
+                // Parse response to get request ID
+                guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    print("DEBUG: Failed to parse initial response as JSON")
+                    return ToolResult(text: "Error: Invalid response format")
                 }
+                print("DEBUG: Initial response JSON: \(json)")
+                
+                guard let dataObj = json["data"] as? [String: Any],
+                      let requestId = dataObj["id"] as? String else {
+                    if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                       let errorMessage = json["error"] as? String {
+                        print("DEBUG: API returned error: \(errorMessage)")
+                        return ToolResult(text: "Error: \(errorMessage)")
+                    } else {
+                        print("DEBUG: No requestId in response")
+                        return ToolResult(text: "Error: Failed to parse response")
+                    }
+                }
+                
+                print("DEBUG: Got requestId: \(requestId)")
+                
+                // Poll for result
+                return await pollForResult(requestId: requestId, apiKey: apiKey, taskDescription: "Generated image for: \(prompt)")
+            } catch {
+                print("DEBUG: Initial API request failed: \(error)")
+                return ToolResult(text: "Error: Network request failed - \(error.localizedDescription)")
             }
-            
-            // Poll for result
-            return await pollForResult(requestId: requestId, apiKey: apiKey, taskDescription: "Generated image for: \(prompt)")
-        } catch {
-            return ToolResult(text: "Error: Network request failed - \(error.localizedDescription)")
-        }
     }
     
     private func pollForResult(requestId: String, apiKey: String, taskDescription: String) async -> ToolResult {
@@ -93,24 +103,58 @@ struct ImageGenerateTool: Tool {
             
             do {
                 let (data, _) = try await URLSession.shared.data(for: request)
+                print("DEBUG: Poll response received. Size: \(data.count) bytes")
                 
-                guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                      let dataObj = json["data"] as? [String: Any],
-                      let status = dataObj["status"] as? String else {
+                guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    print("DEBUG: Failed to parse poll response as JSON")
                     return ToolResult(text: "Error: Invalid polling response")
                 }
+                print("DEBUG: Poll response JSON: \(json)")
+                
+                guard let dataObj = json["data"] as? [String: Any],
+                      let status = dataObj["status"] as? String else {
+                    print("DEBUG: No status in poll response")
+                    return ToolResult(text: "Error: Invalid polling response")
+                }
+                
+                print("DEBUG: Poll status: \(status)")
                 
                 if status == "completed" {
                     if let outputs = dataObj["outputs"] as? [String],
                        let imageUrl = outputs.first {
-                        // Download the image
-                        if let url = URL(string: imageUrl),
-                           let imageData = try? Data(contentsOf: url) {
-                            return ToolResult(text: taskDescription, data: imageData)
+                        print("DEBUG: Image URL received: \(imageUrl)")
+                        // Download the image asynchronously
+                        if let url = URL(string: imageUrl) {
+                            do {
+                                print("DEBUG: Starting image download from: \(url)")
+                                let (imageData, response) = try await URLSession.shared.data(from: url)
+                                print("DEBUG: Image download completed. Size: \(imageData.count) bytes")
+                                if let httpResponse = response as? HTTPURLResponse {
+                                    print("DEBUG: HTTP status: \(httpResponse.statusCode)")
+                                }
+                                
+                                // Check if it's valid PNG data
+                                if imageData.count > 8 {
+                                    let header = imageData.prefix(8)
+                                    let pngSignature = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+                                    if header == pngSignature {
+                                        print("DEBUG: Valid PNG signature detected")
+                                    } else {
+                                        print("DEBUG: Invalid PNG signature. Expected: \(pngSignature.map { String(format: "%02x", $0) }.joined(separator: " ")), Got: \(header.map { String(format: "%02x", $0) }.joined(separator: " "))")
+                                    }
+                                }
+                                
+                                return ToolResult(text: taskDescription, data: imageData)
+                            } catch {
+                                print("DEBUG: Image download failed: \(error)")
+                                return ToolResult(text: "Error: Failed to download image from URL - \(error.localizedDescription)")
+                            }
                         } else {
-                            return ToolResult(text: "Error: Failed to download image from URL")
+                            print("DEBUG: Invalid image URL: \(imageUrl)")
+                            return ToolResult(text: "Error: Invalid image URL")
                         }
                     } else {
+                        print("DEBUG: No outputs in response")
                         return ToolResult(text: "Error: No output URL in response")
                     }
                 } else if status == "failed" {
