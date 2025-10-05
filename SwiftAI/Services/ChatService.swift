@@ -19,7 +19,6 @@ class ChatService {
     var selectedImageData: Data?
     
     var expandColor = false
-    var updateTrigger = 0 // Force UI updates
     
     func sendMessage(proxy: ScrollViewProxy) async {
         expandColor = true
@@ -202,7 +201,6 @@ class ChatService {
                             createdAt: msg.createdAt
                         )
                         messages[lastIndex] = newMessage
-                        updateTrigger += 1
                     }
                 }
             }

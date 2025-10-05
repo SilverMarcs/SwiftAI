@@ -19,8 +19,9 @@ struct ChatView: View {
             ScrollView {
                 ForEach(service.messages, id: \.id) { message in
                     MessageRow(message: message)
+                        .padding(.vertical, 2)
                 }
-                .id(service.updateTrigger) // Force re-render when updateTrigger changes
+//                .id(service.updateTrigger) // Force re-render when updateTrigger changes
                 
                 if service.isLoading {
                     ProgressView()
@@ -32,7 +33,8 @@ struct ChatView: View {
                     .frame(height: service.expandColor ? 400 : 1)
                     .id("bottom")
             }
-            .contentMargins(5)
+//            .contentMargins(5)
+            .scenePadding(.horizontal)
             .toolbarTitleDisplayMode(.inline)
             .searchable(text: $service.currentMessageText, isPresented: $isFocused, prompt: "Ask Anything")
             .onSubmit(of: .search) {
