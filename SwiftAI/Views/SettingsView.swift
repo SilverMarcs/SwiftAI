@@ -17,7 +17,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("API Configuration") {
-                    SecureField("API Key", text: $apiKey)
+                    TextField("API Key", text: $apiKey)
                         .textContentType(.password)
                     
                     TextField("Base URL", text: $baseURL)

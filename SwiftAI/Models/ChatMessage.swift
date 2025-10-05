@@ -9,7 +9,7 @@ import Foundation
 import SwiftUI
 import OpenAI
 
-struct ChatMessage: Identifiable, Equatable {
+struct ChatMessage: Identifiable, Equatable, Hashable {
     let id: UUID = UUID()
     let role: ChatQuery.ChatCompletionMessageParam.Role
     var content: String

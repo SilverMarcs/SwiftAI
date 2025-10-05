@@ -12,7 +12,7 @@ import SwiftUI
 
 @Observable
 class OpenAIService {
-    private(set) var messages: [ChatMessage] = []
+    var messages: [ChatMessage] = []
     private(set) var isLoading = false
     
     var currentMessageText = ""
@@ -72,18 +72,11 @@ class OpenAIService {
             
             let stream: AsyncThrowingStream<ChatStreamResult, Error> = openAI.chatsStream(query: query)
             
-            var currentMessageId: String?
-            
             for try await result in stream {
                 guard let choice = result.choices.first else { continue }
                 
-                if currentMessageId == nil {
-                    currentMessageId = result.id
-                }
-                
                 // Handle content streaming
                 if let contentDelta = choice.delta.content {
-                    // Directly mutate the last assistant message
                     if let lastIndex = messages.indices.last, messages[lastIndex].role == .assistant {
                         var msg = messages[lastIndex]
                         msg.appendContent(contentDelta)

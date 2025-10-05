@@ -17,9 +17,8 @@ struct ChatView: View {
         // Messages list
         ScrollViewReader { proxy in
             ScrollView {
-                ForEach(service.messages) { message in
+                ForEach(service.messages, id: \.self) { message in
                     MessageRow(message: message)
-                        .id(message.id)
                 }
                 
                 if service.isLoading {
