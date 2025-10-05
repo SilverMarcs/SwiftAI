@@ -1,3 +1,12 @@
+//
+//  ToolCallView.swift
+//  SwiftAI
+//
+//  Created by Zabir Raihan on 05/10/2025.
+//
+
+import SwiftUI
+
 struct ToolCallView: View {
     let toolCall: ToolCall
     let role: MessageRole

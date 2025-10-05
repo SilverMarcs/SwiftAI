@@ -162,7 +162,8 @@ class ChatService {
         for var toolCall in toolCalls {
             // Execute the tool
             let result = ToolRegistry.executeTool(name: toolCall.name, arguments: toolCall.arguments)
-            toolCall.result = result
+            toolCall.result = result.text
+            toolCall.resultData = result.data
             
             // Add a tool message with the result
             let toolMessage = ChatMessage(
