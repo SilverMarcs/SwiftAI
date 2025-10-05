@@ -14,7 +14,6 @@ import SwiftUI
 class OpenAIService {
     private(set) var messages: [ChatMessage] = []
     private(set) var isLoading = false
-    private(set) var error: String?
     
     var currentMessageText = ""
     var selectedImage: PhotosPickerItem?
@@ -23,11 +22,6 @@ class OpenAIService {
         let apiKey = UserDefaults.standard.string(forKey: "apiKey") ?? ""
         let baseURL = UserDefaults.standard.string(forKey: "baseURL") ?? "api.openai.com"
         let model = UserDefaults.standard.string(forKey: "model") ?? "gpt-4o"
-        
-        guard !apiKey.isEmpty else {
-            error = "Please configure API settings"
-            return
-        }
         
         let (host, basePath) = parseBaseURL(baseURL)
         
@@ -55,6 +49,10 @@ class OpenAIService {
         )
         messages.append(userMessage)
         
+        // Immediately add an empty assistant message
+        let assistantMessage = ChatMessage(role: .assistant, content: "")
+        messages.append(assistantMessage)
+        
         // Clear the input state
         currentMessageText = ""
         selectedImage = nil
@@ -63,9 +61,8 @@ class OpenAIService {
     }
     
     private func streamChatCompletion(with openAI: OpenAI, model: String) async {
-        
         isLoading = true
-        error = nil
+        defer { isLoading = false }
         
         do {
             let query = ChatQuery(
@@ -76,7 +73,6 @@ class OpenAIService {
             let stream: AsyncThrowingStream<ChatStreamResult, Error> = openAI.chatsStream(query: query)
             
             var currentMessageId: String?
-            var accumulatedContent = ""
             
             for try await result in stream {
                 guard let choice = result.choices.first else { continue }
@@ -87,29 +83,16 @@ class OpenAIService {
                 
                 // Handle content streaming
                 if let contentDelta = choice.delta.content {
-                    accumulatedContent += contentDelta
-                    
-                    if let index = messages.firstIndex(where: { $0.id == currentMessageId }) {
-                        messages[index] = ChatMessage(
-                            id: currentMessageId!,
-                            role: .assistant,
-                            content: accumulatedContent
-                        )
-                    } else {
-                        messages.append(ChatMessage(
-                            id: currentMessageId!,
-                            role: .assistant,
-                            content: accumulatedContent
-                        ))
+                    // Directly mutate the last assistant message
+                    if let lastIndex = messages.indices.last, messages[lastIndex].role == .assistant {
+                        var msg = messages[lastIndex]
+                        msg.appendContent(contentDelta)
+                        messages[lastIndex] = msg
                     }
                 }
             }
-            
-            isLoading = false
-            
         } catch {
-            self.error = error.localizedDescription
-            isLoading = false
+            print(error.localizedDescription)
         }
     }
     

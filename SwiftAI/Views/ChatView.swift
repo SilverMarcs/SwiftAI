@@ -25,53 +25,40 @@ struct ChatView: View {
                 if service.isLoading {
                     HStack {
                         ProgressView()
-                            .padding(.leading)
+                            .padding()
                         Spacer()
                     }
                 }
-                
-                if let error = service.error {
-                    Text("Error: \(error)")
-                        .foregroundStyle(.red)
-                        .padding()
-                }
             }
             .contentMargins(5)
-            .onChange(of: service.messages.count) { _, _ in
-                if let lastMessage = service.messages.last {
-                    withAnimation {
-                        proxy.scrollTo(lastMessage.id, anchor: .bottom)
-                    }
+            .toolbarTitleDisplayMode(.inline)
+            .searchable(text: $service.currentMessageText, isPresented: $isFocused, prompt: "Ask Anything")
+            .onSubmit(of: .search) {
+                sendMessage()
+            }
+            .safeAreaBar(edge: .bottom) {
+                if service.selectedImage != nil {
+                    Image(systemName: "photo")
+                        .imageScale(.large)
+                        .padding()
+                        .background(.background.secondary, in: .rect(cornerRadius: 12))
+                        .padding(.horizontal)
+                        .padding(.vertical, 8)
+                        .frame(alignment: .leading)
+                        .overlay(alignment: .topTrailing) {
+                            Button {
+                                service.selectedImage = nil
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                            }
+                            .padding(4)
+                        }
                 }
             }
-        }
-        .toolbarTitleDisplayMode(.inline)
-        .searchable(text: $service.currentMessageText, isPresented: $isFocused, prompt: "Ask Anything")
-        .onSubmit(of: .search) {
-            sendMessage()
-        }
-        .safeAreaBar(edge: .bottom) {
-            if service.selectedImage != nil {
-                Image(systemName: "photo")
-                    .imageScale(.large)
-                    .padding()
-                    .background(.background.secondary, in: .rect(cornerRadius: 12))
-                    .padding(.horizontal)
-                    .padding(.vertical, 8)
-                    .frame(alignment: .leading)
-                    .overlay(alignment: .topTrailing) {
-                        Button {
-                            service.selectedImage = nil
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                        }
-                        .padding(4)
-                    }
+            .navigationTitle("Chat")
+            .toolbar {
+                ChatToolbar(service: service)
             }
-        }
-        .navigationTitle("Chat")
-        .toolbar {
-            ChatToolbar(service: service)
         }
     }
     
