@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage("apiKey") private var apiKey = ""
     @AppStorage("baseURL") private var baseURL = "api.openai.com"
     @AppStorage("model") private var model = "gpt-4o"
+    
     var body: some View {
         NavigationStack {
             Form {

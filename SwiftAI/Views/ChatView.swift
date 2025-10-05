@@ -28,12 +28,16 @@ struct ChatView: View {
                         Spacer()
                     }
                 }
+                
+                Color.clear
+                    .frame(height: service.expandColor ? 400 : 1)
+                    .id("bottom")
             }
             .contentMargins(5)
             .toolbarTitleDisplayMode(.inline)
             .searchable(text: $service.currentMessageText, isPresented: $isFocused, prompt: "Ask Anything")
             .onSubmit(of: .search) {
-                sendMessage()
+              sendMessage(proxy: proxy)
             }
             .safeAreaBar(edge: .bottom) {
                 if service.selectedImage != nil {
@@ -61,9 +65,10 @@ struct ChatView: View {
         }
     }
     
-    private func sendMessage() {
+    private func sendMessage(proxy: ScrollViewProxy) {
+        isFocused = false
         Task {
-            await service.sendMessage()
+            await service.sendMessage(proxy: proxy)
         }
     }
 }

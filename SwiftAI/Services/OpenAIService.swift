@@ -18,7 +18,17 @@ class OpenAIService {
     var currentMessageText = ""
     var selectedImage: PhotosPickerItem?
     
-    func sendMessage() async {
+    var expandColor = false
+    
+    func sendMessage(proxy: ScrollViewProxy) async {
+        expandColor = true
+        
+        DispatchQueue.main.async {
+            withAnimation {
+                proxy.scrollTo("bottom", anchor: .bottom)
+            }
+        }
+        
         let apiKey = UserDefaults.standard.string(forKey: "apiKey") ?? ""
         let baseURL = UserDefaults.standard.string(forKey: "baseURL") ?? "api.openai.com"
         let model = UserDefaults.standard.string(forKey: "model") ?? "gpt-4o"
@@ -40,7 +50,10 @@ class OpenAIService {
             imageData = try? await selectedImage.loadTransferable(type: Data.self)
         }
         
-        guard !content.isEmpty || imageData != nil else { return }
+        guard !content.isEmpty || imageData != nil else { 
+            expandColor = false
+            return 
+        }
         
         let userMessage = ChatMessage(
             role: .user,
@@ -53,11 +66,21 @@ class OpenAIService {
         let assistantMessage = ChatMessage(role: .assistant, content: "")
         messages.append(assistantMessage)
         
+        DispatchQueue.main.async {
+            withAnimation {
+                proxy.scrollTo("bottom", anchor: .bottom)
+            }
+        }
+        
         // Clear the input state
         currentMessageText = ""
         selectedImage = nil
         
         await streamChatCompletion(with: openAI, model: model)
+        
+        withAnimation {
+            expandColor = false
+        }
     }
     
     private func streamChatCompletion(with openAI: OpenAI, model: String) async {
