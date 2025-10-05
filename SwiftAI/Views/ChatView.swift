@@ -21,6 +21,7 @@ struct ChatView: View {
                     MessageRow(message: message)
                         .padding(.vertical, 2)
                 }
+                .scenePadding(.horizontal)
                 
                 if service.isLoading {
                     ProgressView()
@@ -36,7 +37,7 @@ struct ChatView: View {
             .toolbar {
                 ChatToolbar(service: service)
             }
-            .scenePadding(.horizontal)
+
             .toolbarTitleDisplayMode(.inline)
             .searchable(text: $service.currentMessageText, isPresented: $isFocused, prompt: "Ask Anything")
             .onSubmit(of: .search) {

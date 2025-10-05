@@ -12,10 +12,14 @@ struct ImageToolCallView: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(toolCall.name, systemImage: "photo.badge.plus.fill")
+            GroupBox {
+                Label(toolCall.name, systemImage: "photo")
+                    .foregroundStyle(.green.gradient)
+                    .padding(-5)
+            }
             
             if !toolCall.resultData.isEmpty {
-                ForEach(Array(toolCall.resultData.enumerated()), id: \.offset) { index, imageData in
+                ForEach(toolCall.resultData, id: \.self) { imageData in
                     if let image = UIImage(data: imageData) {
                         Image(uiImage: image)
                             .resizable()
