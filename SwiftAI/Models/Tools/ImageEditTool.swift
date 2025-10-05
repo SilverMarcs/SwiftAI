@@ -10,6 +10,7 @@ import UIKit
 
 struct ImageEditTool: Tool {
     let name = "edit_image"
+    let toolType: ToolType = .imageEdit
     let description = "Edits an existing image based on a text prompt."
     let parameters: [String: Any] = [
         "type": "object",
@@ -24,7 +25,7 @@ struct ImageEditTool: Tool {
     func executeTool(arguments: String, messages: [ChatMessage]) async -> ToolResult {
         guard let data = arguments.data(using: .utf8),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let prompt = json["prompt"] as? String else {
+              let editPrompt = json["prompt"] as? String else {
             return ToolResult(text: "Invalid prompt")
         }
         
@@ -32,25 +33,36 @@ struct ImageEditTool: Tool {
             return ToolResult(text: "API key not configured")
         }
         
-        // Get latest image from history
-        var latestImage: String?
-        for message in messages.reversed() {
+        // Collect all images from chat history
+        var imageList: [String] = []
+        for message in messages {
             if let imageData = message.imageData {
-                latestImage = imageData.base64EncodedString()
-                break
+                imageList.append(imageData.base64EncodedString())
             }
             for toolCall in message.toolCalls {
-                if let resultData = toolCall.resultData {
-                    latestImage = resultData.base64EncodedString()
-                    break
+                for resultData in toolCall.resultData {
+                    imageList.append(resultData.base64EncodedString())
                 }
             }
-            if latestImage != nil { break }
         }
         
-        guard let imageToEdit = latestImage else {
-            return ToolResult(text: "No image found")
+        guard !imageList.isEmpty else {
+            return ToolResult(text: "No image found in chat history")
         }
+        
+        // Build context prompt from chat history
+        var contextParts: [String] = []
+        for message in messages {
+            if message.role == .user && !message.content.isEmpty {
+                contextParts.append("User: \(message.content)")
+            } else if message.role == .assistant && !message.content.isEmpty {
+                contextParts.append("Assistant: \(message.content)")
+            }
+        }
+        
+        // Combine context with the specific edit instruction
+        let contextPrompt = contextParts.joined(separator: "\n")
+        let fullPrompt = contextPrompt.isEmpty ? editPrompt : "\(contextPrompt)\n\nEdit instruction: \(editPrompt)"
         
         let url = URL(string: "https://api.wavespeed.ai/api/v3/google/nano-banana/edit")!
         var request = URLRequest(url: url)
@@ -61,9 +73,9 @@ struct ImageEditTool: Tool {
         let body: [String: Any] = [
             "enable_base64_output": false,
             "enable_sync_mode": true,
-            "images": [imageToEdit],
+            "images": imageList,
             "output_format": "png",
-            "prompt": prompt
+            "prompt": fullPrompt
         ]
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         
@@ -71,14 +83,20 @@ struct ImageEditTool: Tool {
             let (data, _) = try await URLSession.shared.data(for: request)
             guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let dataObj = json["data"] as? [String: Any],
-                  let outputs = dataObj["outputs"] as? [String],
-                  let imageUrl = outputs.first,
-                  let url = URL(string: imageUrl) else {
+                  let outputs = dataObj["outputs"] as? [String] else {
                 return ToolResult(text: "Failed to edit image")
             }
             
-            let (imageData, _) = try await URLSession.shared.data(from: url)
-            return ToolResult(text: "", data: imageData)
+            // Fetch all images from outputs
+            var imageDataArray: [Data] = []
+            for imageUrl in outputs {
+                guard let url = URL(string: imageUrl) else { continue }
+                if let (imageData, _) = try? await URLSession.shared.data(from: url) {
+                    imageDataArray.append(imageData)
+                }
+            }
+            
+            return ToolResult(text: "", data: imageDataArray)
         } catch {
             return ToolResult(text: "Network error")
         }

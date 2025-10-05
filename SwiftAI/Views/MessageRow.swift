@@ -40,7 +40,7 @@ struct MessageRow: View {
                 // Tool calls display
                 if !message.toolCalls.isEmpty {
                     ForEach(message.toolCalls, id: \.self) { toolCall in
-                        ToolCallView(toolCall: toolCall, role: message.role)
+                        ToolCallView(toolCall: toolCall)
                     }
                 }
             }

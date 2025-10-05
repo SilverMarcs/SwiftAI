@@ -10,6 +10,7 @@ import UIKit
 
 struct ImageGenerateTool: Tool {
     let name = "generate_image"
+    let toolType: ToolType = .imageGenerate
     let description = "Generates an image from a text prompt using AI."
     let parameters: [String: Any] = [
         "type": "object",
@@ -50,14 +51,20 @@ struct ImageGenerateTool: Tool {
             let (data, _) = try await URLSession.shared.data(for: request)
             guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let dataObj = json["data"] as? [String: Any],
-                  let outputs = dataObj["outputs"] as? [String],
-                  let imageUrl = outputs.first,
-                  let url = URL(string: imageUrl) else {
+                  let outputs = dataObj["outputs"] as? [String] else {
                 return ToolResult(text: "Failed to generate image")
             }
             
-            let (imageData, _) = try await URLSession.shared.data(from: url)
-            return ToolResult(text: "", data: imageData)
+            // Fetch all images from outputs
+            var imageDataArray: [Data] = []
+            for imageUrl in outputs {
+                guard let url = URL(string: imageUrl) else { continue }
+                if let (imageData, _) = try? await URLSession.shared.data(from: url) {
+                    imageDataArray.append(imageData)
+                }
+            }
+            
+            return ToolResult(text: "", data: imageDataArray)
         } catch {
             return ToolResult(text: "Network error")
         }

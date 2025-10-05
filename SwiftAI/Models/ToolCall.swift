@@ -8,6 +8,13 @@
 import Foundation
 import UIKit
 
+// MARK: - Tool Type
+
+enum ToolType: String, Codable {
+    case imageGenerate = "generate_image"
+    case imageEdit = "edit_image"
+}
+
 // MARK: - Tool Call Models
 
 struct ToolCall: Identifiable, Equatable, Hashable, Codable {
@@ -15,9 +22,13 @@ struct ToolCall: Identifiable, Equatable, Hashable, Codable {
     let name: String
     let arguments: String
     var result: String?
-    var resultData: Data?
+    var resultData: [Data]
     
-    init(id: String, name: String, arguments: String, result: String? = nil, resultData: Data? = nil) {
+    var toolType: ToolType? {
+        ToolType(rawValue: name)
+    }
+    
+    init(id: String, name: String, arguments: String, result: String? = nil, resultData: [Data] = []) {
         self.id = id
         self.name = name
         self.arguments = arguments
@@ -38,9 +49,9 @@ struct ToolCall: Identifiable, Equatable, Hashable, Codable {
 
 struct ToolResult {
     let text: String
-    let data: Data?
+    let data: [Data]
     
-    init(text: String, data: Data? = nil) {
+    init(text: String, data: [Data] = []) {
         self.text = text
         self.data = data
     }
@@ -53,6 +64,7 @@ protocol Tool {
     var description: String { get }
     var parameters: [String: Any] { get }
     var requiresAIFollowup: Bool { get }
+    var toolType: ToolType { get }
     
     func executeTool(arguments: String, messages: [ChatMessage]) async -> ToolResult
 }
@@ -84,9 +96,6 @@ extension Tool {
 
 struct ToolRegistry {
     static let allTools: [any Tool] = [
-//        CalculatorTool(),
-//        GetCurrentTimeTool(),
-//        GenerateColorSwatchTool(),
         ImageGenerateTool(),
         ImageEditTool()
     ]
