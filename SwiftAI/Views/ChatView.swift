@@ -7,6 +7,7 @@
 
 import SwiftUI
 import PhotosUI
+import UIKit
 
 struct ChatView: View {
     @Bindable var service: ChatService
@@ -22,11 +23,9 @@ struct ChatView: View {
                 }
                 
                 if service.isLoading {
-                    HStack {
-                        ProgressView()
-                            .padding()
-                        Spacer()
-                    }
+                    ProgressView()
+                        .padding()
+                        .frame(maxWidth: .infinity,alignment: .leading)
                 }
                 
                 Color.clear
@@ -40,22 +39,29 @@ struct ChatView: View {
               sendMessage(proxy: proxy)
             }
             .safeAreaBar(edge: .bottom) {
-                if service.selectedImage != nil {
-                    Image(systemName: "photo")
-                        .imageScale(.large)
-                        .padding()
-                        .background(.background.secondary, in: .rect(cornerRadius: 12))
-                        .padding(.horizontal)
-                        .padding(.vertical, 8)
-                        .frame(alignment: .leading)
-                        .overlay(alignment: .topTrailing) {
-                            Button {
-                                service.selectedImage = nil
-                            } label: {
-                                Image(systemName: "xmark.circle.fill")
+                if let imageData = service.selectedImageData, let uiImage = UIImage(data: imageData) {
+                    HStack {
+                        Image(uiImage: uiImage)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 100, height: 100)
+                            .clipShape(.rect(cornerRadius: 8))
+                            .overlay(alignment: .topTrailing) {
+                                Button {
+                                    service.selectedImageData = nil
+                                } label: {
+                                    Image(systemName: "xmark")
+                                }
+                                .buttonStyle(.glass)
+                                .controlSize(.mini)
+                                .buttonBorderShape(.circle)
+                                .padding(4)
                             }
-                            .padding(4)
-                        }
+                        
+                        Spacer()
+                    }
+                    .padding(.horizontal)
+                    .padding(.vertical, 8)
                 }
             }
             .navigationTitle("Chat")

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import UIKit
 
 struct GenerateColorSwatchTool: Tool {
     let name = "generate_color_swatch"

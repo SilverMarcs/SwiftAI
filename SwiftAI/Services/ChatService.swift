@@ -15,7 +15,7 @@ class ChatService {
     private(set) var isLoading = false
     
     var currentMessageText = ""
-    var selectedImage: PhotosPickerItem?
+    var selectedImageData: Data?
     
     var expandColor = false
     
@@ -36,11 +36,8 @@ class ChatService {
         
         let content = currentMessageText.trimmingCharacters(in: .whitespacesAndNewlines)
         
-        // Convert selectedImage to Data if present
-        var imageData: Data?
-        if let selectedImage = selectedImage {
-            imageData = try? await selectedImage.loadTransferable(type: Data.self)
-        }
+        // Use selectedImageData directly
+        let imageData = selectedImageData
         
         guard !content.isEmpty || imageData != nil else { 
             expandColor = false
@@ -66,7 +63,7 @@ class ChatService {
         
         // Clear the input state
         currentMessageText = ""
-        selectedImage = nil
+        selectedImageData = nil
         
         await streamChatCompletion(with: client)
         

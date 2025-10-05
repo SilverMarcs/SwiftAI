@@ -47,7 +47,9 @@ struct ChatToolbar: ToolbarContent {
             }
             .photosPicker(isPresented: $showPhotosPicker, selection: $selectedPhoto, matching: .images)
             .onChange(of: selectedPhoto) { _, newValue in
-                service.selectedImage = newValue
+                Task {
+                    service.selectedImageData = try? await newValue?.loadTransferable(type: Data.self)
+                }
             }
         }
         

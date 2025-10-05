@@ -43,18 +43,12 @@ struct MessageRow: View {
                         ToolCallView(toolCall: toolCall, role: message.role)
                     }
                 }
-                
-                // Timestamp
-                Text(message.createdAt, style: .time)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
             }
             
             if message.role != .user {
                 Spacer()
             }
         }
-        .padding(.horizontal)
     }
     
     private var backgroundColor: Color {
