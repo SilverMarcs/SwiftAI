@@ -166,7 +166,7 @@ class ChatService {
                 }
             }
         } catch {
-            print("Error: \(error.localizedDescription)")
+            // Network error - silently fail
         }
     }
     
@@ -174,19 +174,14 @@ class ChatService {
         var needsFollowup = false
         
         for var toolCall in toolCalls {
-            // Execute the tool with full message history
             let result = await ToolRegistry.executeTool(name: toolCall.name, arguments: toolCall.arguments, messages: messages)
-            print("DEBUG: ChatService - Tool result: text='\(result.text)', dataSize=\(result.data?.count ?? 0)")
             toolCall.result = result.text
             toolCall.resultData = result.data
             
-            // Check if this tool needs AI follow-up
             let requiresFollowup = ToolRegistry.requiresFollowup(toolName: toolCall.name)
             
             if requiresFollowup {
                 needsFollowup = true
-                
-                // Only add tool message if AI needs to process the result
                 let toolMessage = ChatMessage(
                     role: .tool,
                     content: toolCall.name,
@@ -194,12 +189,10 @@ class ChatService {
                 )
                 messages.append(toolMessage)
             } else {
-                // For tools that don't need follow-up, just update the assistant message
                 if let lastIndex = messages.indices.last, messages[lastIndex].role == .assistant {
                     var msg = messages[lastIndex]
                     var updatedToolCalls = msg.toolCalls
                     if let idx = updatedToolCalls.firstIndex(where: { $0.id == toolCall.id }) {
-                        print("DEBUG: ChatService - Updating toolCall \(toolCall.id) with result: '\(toolCall.result ?? "nil")', dataSize: \(toolCall.resultData?.count ?? 0)")
                         updatedToolCalls[idx] = toolCall
                         let newMessage = ChatMessage(
                             role: msg.role,
@@ -209,13 +202,8 @@ class ChatService {
                             createdAt: msg.createdAt
                         )
                         messages[lastIndex] = newMessage
-                        updateTrigger += 1 // Force UI update
-                        print("DEBUG: ChatService - Message replaced, toolCalls count: \(messages[lastIndex].toolCalls.count), updateTrigger: \(updateTrigger)")
-                    } else {
-                        print("DEBUG: ChatService - Could not find toolCall with id \(toolCall.id)")
+                        updateTrigger += 1
                     }
-                } else {
-                    print("DEBUG: ChatService - No assistant message found to update")
                 }
             }
         }
