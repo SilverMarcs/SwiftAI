@@ -151,11 +151,17 @@ class ChatService {
                         messages[lastIndex] = msg
                     }
                     
-                    // Execute tool calls and add results
-                    await executeToolCalls(toolCalls)
+                    // Execute tool calls and check if we need to continue
+                    let needsFollowup = await executeToolCalls(toolCalls)
                     
-                    // Continue the conversation with tool results
-                    await streamChatCompletion(with: client)
+                    // Only continue the conversation if tools require AI follow-up
+                    if needsFollowup {
+                        // Add a new empty assistant message for the follow-up response
+                        let followupAssistantMessage = ChatMessage(role: .assistant, content: "")
+                        messages.append(followupAssistantMessage)
+                        
+                        await streamChatCompletion(with: client)
+                    }
                 }
             }
         } catch {
@@ -163,21 +169,41 @@ class ChatService {
         }
     }
     
-    private func executeToolCalls(_ toolCalls: [ToolCall]) async {
+    private func executeToolCalls(_ toolCalls: [ToolCall]) async -> Bool {
+        var needsFollowup = false
+        
         for var toolCall in toolCalls {
             // Execute the tool
             let result = ToolRegistry.executeTool(name: toolCall.name, arguments: toolCall.arguments)
             toolCall.result = result.text
             toolCall.resultData = result.data
             
-            // Add a tool message with the result
-            let toolMessage = ChatMessage(
-                role: .tool,
-                content: toolCall.name,
-                toolCalls: [toolCall]
-            )
-            messages.append(toolMessage)
+            // Check if this tool needs AI follow-up
+            let requiresFollowup = ToolRegistry.requiresFollowup(toolName: toolCall.name)
+            
+            if requiresFollowup {
+                needsFollowup = true
+                
+                // Only add tool message if AI needs to process the result
+                let toolMessage = ChatMessage(
+                    role: .tool,
+                    content: toolCall.name,
+                    toolCalls: [toolCall]
+                )
+                messages.append(toolMessage)
+            } else {
+                // For tools that don't need follow-up, just update the assistant message
+                if let lastIndex = messages.indices.last, messages[lastIndex].role == .assistant {
+                    var msg = messages[lastIndex]
+                    if let idx = msg.toolCalls.firstIndex(where: { $0.id == toolCall.id }) {
+                        msg.toolCalls[idx] = toolCall
+                        messages[lastIndex] = msg
+                    }
+                }
+            }
         }
+        
+        return needsFollowup
     }
     
     func clearMessages() {

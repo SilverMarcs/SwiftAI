@@ -52,8 +52,14 @@ protocol Tool {
     var name: String { get }
     var description: String { get }
     var parameters: [String: Any] { get }
+    var requiresAIFollowup: Bool { get }
     
     func executeTool(arguments: String) -> ToolResult
+}
+
+extension Tool {
+    // Default: most tools don't need AI follow-up
+    var requiresAIFollowup: Bool { false }
 }
 
 extension Tool {
@@ -84,5 +90,10 @@ struct ToolRegistry {
             return ToolResult(text: "Error: Tool '\(name)' not found")
         }
         return tool.executeTool(arguments: arguments)
+    }
+    
+    // Check if a tool requires AI follow-up
+    static func requiresFollowup(toolName: String) -> Bool {
+        return allTools.first(where: { $0.name == toolName })?.requiresAIFollowup ?? false
     }
 }

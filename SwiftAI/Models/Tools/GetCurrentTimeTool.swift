@@ -10,6 +10,7 @@ import Foundation
 struct GetCurrentTimeTool: Tool {
     let name = "get_current_time"
     let description = "Returns the current date and time in a specified timezone."
+    let requiresAIFollowup = true
     let parameters: [String: Any] = [
         "type": "object",
         "properties": [

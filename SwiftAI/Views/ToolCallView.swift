@@ -14,6 +14,114 @@ struct ToolCallView: View {
     @State private var isExpanded = false
     
     var body: some View {
+        // Use tool-specific view if available
+        switch toolCall.name {
+        case "generate_color_swatch":
+            colorSwatchView
+        case "get_current_time":
+            timeToolView
+        case "calculator":
+            calculatorView
+        default:
+            defaultView
+        }
+    }
+    
+    // Color swatch specific view
+    private var colorSwatchView: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Image(systemName: "paintpalette.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                
+                Text("Color Swatch")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                
+                Spacer()
+            }
+            
+            if let resultData = toolCall.resultData, let image = UIImage(data: resultData) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: 200, maxHeight: 100)
+                    .cornerRadius(8)
+            }
+            
+            if let result = toolCall.result {
+                Text(result)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(10)
+        .background(Color(.systemGray5).opacity(0.5))
+        .cornerRadius(8)
+    }
+    
+    // Time tool specific view
+    private var timeToolView: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Image(systemName: "clock.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                
+                Text(role == .tool ? "Time Result" : "Getting Time")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                
+                Spacer()
+            }
+            
+            if let result = toolCall.result {
+                Text(result)
+                    .font(.caption)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(.systemBlue).opacity(0.1))
+                    .cornerRadius(6)
+            }
+        }
+        .padding(10)
+        .background(Color(.systemGray5).opacity(0.5))
+        .cornerRadius(8)
+    }
+    
+    // Calculator specific view
+    private var calculatorView: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Image(systemName: "function")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                
+                Text("Calculator")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                
+                Spacer()
+            }
+            
+            if let result = toolCall.result {
+                Text("Result: \(result)")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(.systemGreen).opacity(0.1))
+                    .cornerRadius(6)
+            }
+        }
+        .padding(10)
+        .background(Color(.systemGray5).opacity(0.5))
+        .cornerRadius(8)
+    }
+    
+    // Default fallback view
+    private var defaultView: some View {
         VStack(alignment: .leading, spacing: 6) {
             // Tool header
             HStack {
@@ -94,8 +202,11 @@ struct ToolCallView: View {
         .background(Color(.systemGray5).opacity(0.5))
         .cornerRadius(8)
     }
-    
-    private var formattedArguments: String {
+}
+
+// Separate view for default tool display
+private extension ToolCallView {
+    var formattedArguments: String {
         // Try to pretty-print JSON
         if let data = toolCall.arguments.data(using: .utf8),
            let json = try? JSONSerialization.jsonObject(with: data),
