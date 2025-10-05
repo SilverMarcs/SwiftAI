@@ -13,11 +13,12 @@ struct SettingsView: View {
     @AppStorage("apiKey") private var apiKey = ""
     @AppStorage("baseURL") private var baseURL = "https://api.openai.com/v1"
     @AppStorage("model") private var model = "gpt-5-mini"
+    @AppStorage("wavespeedApiKey") private var wavespeedApiKey = ""
     
     var body: some View {
         NavigationStack {
             Form {
-                Section("API Configuration") {
+                Section("OpenAI Configuration") {
                     TextField("API Key", text: $apiKey)
                         .textContentType(.password)
                     
@@ -28,6 +29,12 @@ struct SettingsView: View {
                     TextField("Model", text: $model)
                         .autocapitalization(.none)
                 }
+                
+                Section("Wavespeed Configuration") {
+                    TextField("API Key", text: $wavespeedApiKey)
+                        .textContentType(.password)
+                }
+                .headerProminence(.increased)
             }
             .navigationTitle("Settings")
             .toolbarTitleDisplayMode(.inline)

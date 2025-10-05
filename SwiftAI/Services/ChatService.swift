@@ -173,8 +173,8 @@ class ChatService {
         var needsFollowup = false
         
         for var toolCall in toolCalls {
-            // Execute the tool
-            let result = ToolRegistry.executeTool(name: toolCall.name, arguments: toolCall.arguments)
+            // Execute the tool with full message history
+            let result = await ToolRegistry.executeTool(name: toolCall.name, arguments: toolCall.arguments, messages: messages)
             toolCall.result = result.text
             toolCall.resultData = result.data
             

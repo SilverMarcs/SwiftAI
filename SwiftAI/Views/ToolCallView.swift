@@ -22,6 +22,10 @@ struct ToolCallView: View {
             timeToolView
         case "calculator":
             calculatorView
+        case "generate_image":
+            imageGenerateView
+        case "edit_image":
+            imageEditView
         default:
             defaultView
         }
@@ -112,6 +116,78 @@ struct ToolCallView: View {
                     .padding(8)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color(.systemGreen).opacity(0.1))
+                    .cornerRadius(6)
+            }
+        }
+        .padding(10)
+        .background(Color(.systemGray5).opacity(0.5))
+        .cornerRadius(8)
+    }
+    
+    // Image generation specific view
+    private var imageGenerateView: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Image(systemName: "photo.badge.plus.fill")
+                    .font(.caption)
+                    .foregroundStyle(.purple)
+                
+                Text("Generated Image")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                
+                Spacer()
+            }
+            
+            if let resultData = toolCall.resultData, let image = UIImage(data: resultData) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: 400)
+                    .cornerRadius(12)
+            } else if toolCall.result?.starts(with: "Error:") == true {
+                Text(toolCall.result ?? "")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(.systemRed).opacity(0.1))
+                    .cornerRadius(6)
+            }
+        }
+        .padding(10)
+        .background(Color(.systemGray5).opacity(0.5))
+        .cornerRadius(8)
+    }
+    
+    // Image edit specific view
+    private var imageEditView: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Image(systemName: "photo.badge.arrow.down.fill")
+                    .font(.caption)
+                    .foregroundStyle(.blue)
+                
+                Text("Edited Image")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                
+                Spacer()
+            }
+            
+            if let resultData = toolCall.resultData, let image = UIImage(data: resultData) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: 400)
+                    .cornerRadius(12)
+            } else if toolCall.result?.starts(with: "Error:") == true {
+                Text(toolCall.result ?? "")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(.systemRed).opacity(0.1))
                     .cornerRadius(6)
             }
         }

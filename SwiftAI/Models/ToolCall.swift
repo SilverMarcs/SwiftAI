@@ -54,12 +54,17 @@ protocol Tool {
     var parameters: [String: Any] { get }
     var requiresAIFollowup: Bool { get }
     
-    func executeTool(arguments: String) -> ToolResult
+    func executeTool(arguments: String, messages: [ChatMessage]) async -> ToolResult
 }
 
 extension Tool {
     // Default: most tools don't need AI follow-up
     var requiresAIFollowup: Bool { false }
+    
+    // Default implementation for tools that don't need message history
+    func executeTool(arguments: String) async -> ToolResult {
+        await executeTool(arguments: arguments, messages: [])
+    }
 }
 
 extension Tool {
@@ -79,17 +84,19 @@ extension Tool {
 
 struct ToolRegistry {
     static let allTools: [any Tool] = [
-        CalculatorTool(),
-        GetCurrentTimeTool(),
-        GenerateColorSwatchTool()
+//        CalculatorTool(),
+//        GetCurrentTimeTool(),
+//        GenerateColorSwatchTool(),
+        ImageGenerateTool(),
+        ImageEditTool()
     ]
     
-    // Execute a tool by name
-    static func executeTool(name: String, arguments: String) -> ToolResult {
+    // Execute a tool by name with message history
+    static func executeTool(name: String, arguments: String, messages: [ChatMessage] = []) async -> ToolResult {
         guard let tool = allTools.first(where: { $0.name == name }) else {
             return ToolResult(text: "Error: Tool '\(name)' not found")
         }
-        return tool.executeTool(arguments: arguments)
+        return await tool.executeTool(arguments: arguments, messages: messages)
     }
     
     // Check if a tool requires AI follow-up
