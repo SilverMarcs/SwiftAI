@@ -23,10 +23,7 @@ struct ChatToolbar: ToolbarContent {
                 Image(systemName: "gear")
             }
             .sheet(isPresented: $showSettings) {
-                SettingsView(settings: service.settings)
-                    .onDisappear {
-                        service.updateClient()
-                    }
+                SettingsView()
             }
         }
         

@@ -9,11 +9,9 @@ import SwiftUI
 
 @main
 struct SwiftAIApp: App {
-    @State private var settings = AppSettings()
-    
     var body: some Scene {
         WindowGroup {
-            ContentView(settings: settings)
+            ContentView()
         }
     }
 }

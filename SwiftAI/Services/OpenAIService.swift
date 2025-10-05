@@ -19,33 +19,24 @@ class OpenAIService {
     var currentMessageText = ""
     var selectedImage: PhotosPickerItem?
     
-    private var openAI: OpenAI?
-    let settings: AppSettings
-    
-    init(settings: AppSettings) {
-        self.settings = settings
-        updateClient()
-    }
-    
-    func updateClient() {
-        guard !settings.apiKey.isEmpty else {
-            openAI = nil
-            return
-        }
-        
-        let config = OpenAI.Configuration(
-            token: settings.apiKey,
-            host: settings.host,
-            basePath: settings.basePath
-        )
-        openAI = OpenAI(configuration: config)
-    }
-    
     func sendMessage() async {
-        guard openAI != nil else {
+        let apiKey = UserDefaults.standard.string(forKey: "apiKey") ?? ""
+        let baseURL = UserDefaults.standard.string(forKey: "baseURL") ?? "api.openai.com"
+        let model = UserDefaults.standard.string(forKey: "model") ?? "gpt-4o"
+        
+        guard !apiKey.isEmpty else {
             error = "Please configure API settings"
             return
         }
+        
+        let (host, basePath) = parseBaseURL(baseURL)
+        
+        let config = OpenAI.Configuration(
+            token: apiKey,
+            host: host,
+            basePath: basePath
+        )
+        let openAI = OpenAI(configuration: config)
         
         let content = currentMessageText.trimmingCharacters(in: .whitespacesAndNewlines)
         
@@ -68,11 +59,10 @@ class OpenAIService {
         currentMessageText = ""
         selectedImage = nil
         
-        await streamChatCompletion()
+        await streamChatCompletion(with: openAI, model: model)
     }
     
-    private func streamChatCompletion() async {
-        guard let openAI else { return }
+    private func streamChatCompletion(with openAI: OpenAI, model: String) async {
         
         isLoading = true
         error = nil
@@ -80,7 +70,7 @@ class OpenAIService {
         do {
             let query = ChatQuery(
                 messages: convertToAPIMessages(),
-                model: .init(settings.model)
+                model: .init(model)
             )
             
             let stream: AsyncThrowingStream<ChatStreamResult, Error> = openAI.chatsStream(query: query)
@@ -153,5 +143,42 @@ class OpenAIService {
     
     func clearMessages() {
         messages.removeAll()
+    }
+    
+    private func parseBaseURL(_ url: String) -> (host: String, basePath: String) {
+        // Handle different URL formats
+        let trimmedURL = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        
+        var host = "api.openai.com"
+        var basePath = "/v1"
+        
+        if trimmedURL.contains("://") {
+            // Full URL like https://openrouter.ai/api
+            if let urlComponents = URLComponents(string: trimmedURL) {
+                host = urlComponents.host ?? "api.openai.com"
+                basePath = urlComponents.path.isEmpty ? "/v1" : urlComponents.path
+            }
+        } else if trimmedURL.contains("/") {
+            // Host with path like openrouter.ai/api
+            let components = trimmedURL.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: true)
+            if components.count >= 2 {
+                host = String(components[0])
+                basePath = "/" + components[1...].joined(separator: "/")
+            } else {
+                host = trimmedURL
+                basePath = "/v1"
+            }
+        } else {
+            // Just host like api.openai.com
+            host = trimmedURL
+            basePath = "/v1"
+        }
+        
+        // Ensure basePath starts with /
+        if !basePath.hasPrefix("/") {
+            basePath = "/" + basePath
+        }
+        
+        return (host, basePath)
     }
 }

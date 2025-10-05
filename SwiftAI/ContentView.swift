@@ -8,25 +8,13 @@
 import SwiftUI
 
 struct ContentView: View {
-    let settings: AppSettings
-    @State private var service: OpenAIService?
-    
     var body: some View {
         NavigationStack {
-            if let service {
-                ChatView(service: service)
-            } else {
-                ProgressView()
-            }
-        }
-        .onAppear {
-            if service == nil {
-                service = OpenAIService(settings: settings)
-            }
+            ChatView(service: OpenAIService())
         }
     }
 }
 
 #Preview {
-    ContentView(settings: AppSettings())
+    ContentView()
 }

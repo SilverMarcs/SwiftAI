@@ -12,7 +12,6 @@ struct ChatView: View {
     @Bindable var service: OpenAIService
     
     @State private var isFocused: Bool = false
-    @State private var showSearchSheet = false
     
     var body: some View {
         // Messages list
@@ -48,11 +47,8 @@ struct ChatView: View {
         }
         .toolbarTitleDisplayMode(.inline)
         .searchable(text: $service.currentMessageText, isPresented: $isFocused, prompt: "Ask Anything")
-        .onChange(of: isFocused) { _, newValue in
-            if newValue {
-                showSearchSheet = true
-                isFocused = false
-            }
+        .onSubmit(of: .search) {
+            sendMessage()
         }
         .safeAreaBar(edge: .bottom) {
             if service.selectedImage != nil {
@@ -77,36 +73,11 @@ struct ChatView: View {
         .toolbar {
             ChatToolbar(service: service)
         }
-        .sheet(isPresented: $showSearchSheet) {
-            SearchInputView(messageText: $service.currentMessageText, onSend: sendMessage)
-        }
     }
     
     private func sendMessage() {
         Task {
             await service.sendMessage()
-        }
-    }
-}
-
-struct SearchInputView: View {
-    @Binding var messageText: String
-    let onSend: () -> Void
-    
-    @Environment(\.dismiss) var dismiss
-    @FocusState private var isFocused
-    
-    var body: some View {
-        Form {
-            TextField("Ask Anything", text: $messageText, axis: .vertical)
-                .focused($isFocused)
-                .onSubmit {
-                    onSend()
-                    dismiss()
-                }
-                .task {
-                    isFocused.toggle()
-                }
         }
     }
 }

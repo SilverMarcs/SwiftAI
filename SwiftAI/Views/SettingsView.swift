@@ -8,36 +8,24 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @Bindable var settings: AppSettings
     @Environment(\.dismiss) var dismiss
     
+    @AppStorage("apiKey") private var apiKey = ""
+    @AppStorage("baseURL") private var baseURL = "api.openai.com"
+    @AppStorage("model") private var model = "gpt-4o"
     var body: some View {
         NavigationStack {
             Form {
                 Section("API Configuration") {
-                    SecureField("API Key", text: $settings.apiKey)
+                    SecureField("API Key", text: $apiKey)
                         .textContentType(.password)
                     
-                    TextField("Base URL", text: $settings.baseURL)
+                    TextField("Base URL", text: $baseURL)
                         .textContentType(.URL)
                         .autocapitalization(.none)
-                        .onChange(of: settings.baseURL) {
-                            // Force update when baseURL changes
-                            settings.baseURL = settings.baseURL
-                        }
                     
-                    TextField("Model", text: $settings.model)
+                    TextField("Model", text: $model)
                         .autocapitalization(.none)
-                }
-                
-                Section {
-                    Text("Parsed as: \(settings.host)\(settings.basePath)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    
-                    Text("Model: \(settings.model)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Settings")
