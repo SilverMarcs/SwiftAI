@@ -22,7 +22,7 @@ class OpenAIClient {
     
     func streamChatCompletion(
         messages: [ChatRequestMessage],
-        temperature: Double? = nil,
+        temperature: Double? = 0.3,
         maxTokens: Int? = nil,
         tools: [ChatCompletionRequest.Tool]? = nil
     ) -> AsyncThrowingStream<ChatStreamResponse, Error> {

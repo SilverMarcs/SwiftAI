@@ -15,7 +15,6 @@ struct ChatView: View {
     @State private var isFocused: Bool = false
     
     var body: some View {
-        // Messages list
         ScrollViewReader { proxy in
             ScrollView {
                 ForEach(service.messages, id: \.self) { message in

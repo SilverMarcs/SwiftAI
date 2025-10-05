@@ -8,6 +8,7 @@
 import Foundation
 import PhotosUI
 import SwiftUI
+import OpenAI
 
 @Observable
 class ChatService {
@@ -79,9 +80,16 @@ class ChatService {
         do {
             let requestMessages = messages.compactMap { $0.toAPIMessage() }
             
+            // Add system message for concise responses
+            let systemMessage = ChatRequestMessage(
+                role: .system,
+                content: [MessageContent(text: "keep your response very concise.")]
+            )
+            let messagesWithSystem = [systemMessage] + requestMessages
+            
             // Include tools in the request
             let tools = ToolRegistry.allTools.map { $0.toAPITool() }
-            let stream = client.streamChatCompletion(messages: requestMessages, tools: tools)
+            let stream = client.streamChatCompletion(messages: messagesWithSystem, tools: tools)
             
             var accumulatedToolCalls = [Int: (id: String?, name: String?, arguments: String)]()
             
