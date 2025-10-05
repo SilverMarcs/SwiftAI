@@ -13,7 +13,7 @@ struct ChatToolbar: ToolbarContent {
     
     @State private var showSettings = false
     @State private var showPhotosPicker = false
-    @State private var selectedPhoto: PhotosPickerItem? = nil
+    @State private var selectedPhotos: [PhotosPickerItem] = []
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
@@ -45,10 +45,15 @@ struct ChatToolbar: ToolbarContent {
             } label: {
                 Label("Menu", systemImage: "plus")
             }
-            .photosPicker(isPresented: $showPhotosPicker, selection: $selectedPhoto, matching: .images)
-            .onChange(of: selectedPhoto) { _, newValue in
+            .photosPicker(isPresented: $showPhotosPicker, selection: $selectedPhotos, maxSelectionCount: 10, matching: .images)
+            .onChange(of: selectedPhotos) { _, newValue in
                 Task {
-                    service.selectedImageData = try? await newValue?.loadTransferable(type: Data.self)
+                    service.selectedImageDatas = []
+                    for photo in newValue {
+                        if let data = try? await photo.loadTransferable(type: Data.self) {
+                            service.selectedImageDatas.append(data)
+                        }
+                    }
                 }
             }
         }

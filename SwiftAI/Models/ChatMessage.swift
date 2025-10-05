@@ -13,20 +13,20 @@ struct ChatMessage: Identifiable, Equatable, Hashable {
     let id: UUID = UUID()
     let role: MessageRole
     var content: String
-    let imageData: Data?
+    let imageDatas: [Data]
     var toolCalls: [ToolCall]
     let createdAt: Date
     
     init(
         role: MessageRole,
         content: String,
-        imageData: Data? = nil,
+        imageDatas: [Data] = [],
         toolCalls: [ToolCall] = [],
         createdAt: Date = Date()
     ) {
         self.role = role
         self.content = content
-        self.imageData = imageData
+        self.imageDatas = imageDatas
         self.toolCalls = toolCalls
         self.createdAt = createdAt
     }
@@ -44,12 +44,15 @@ struct ChatMessage: Identifiable, Equatable, Hashable {
             )
             
         case .user:
-            if let imageData = imageData {
-                let imageURL = OpenAIClient.imageDataURL(from: imageData)
-                let parts: [MessageContent] = [
-                    MessageContent(text: content),
-                    MessageContent(image: MessageContent.ImageURL(url: imageURL, detail: "auto"))
-                ]
+            if !imageDatas.isEmpty {
+                var parts: [MessageContent] = []
+                if !content.isEmpty {
+                    parts.append(MessageContent(text: content))
+                }
+                for imageData in imageDatas {
+                    let imageURL = OpenAIClient.imageDataURL(from: imageData)
+                    parts.append(MessageContent(image: MessageContent.ImageURL(url: imageURL, detail: "auto")))
+                }
                 return ChatRequestMessage(role: role, content: parts)
             } else {
                 return ChatRequestMessage(role: role, content: [MessageContent(text: content)])

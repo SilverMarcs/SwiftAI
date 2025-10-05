@@ -36,7 +36,7 @@ struct ImageEditTool: Tool {
         // Collect all images from chat history
         var imageList: [String] = []
         for message in messages {
-            if let imageData = message.imageData {
+            for imageData in message.imageDatas {
                 imageList.append(imageData.base64EncodedString())
             }
             for toolCall in message.toolCalls {

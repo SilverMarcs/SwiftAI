@@ -16,7 +16,7 @@ class ChatService {
     private(set) var isLoading = false
     
     var currentMessageText = ""
-    var selectedImageData: Data?
+    var selectedImageDatas: [Data] = []
     
     var expandColor = false
     
@@ -37,18 +37,18 @@ class ChatService {
         
         let content = currentMessageText.trimmingCharacters(in: .whitespacesAndNewlines)
         
-        // Use selectedImageData directly
-        let imageData = selectedImageData
+        // Use selectedImageDatas directly
+        let imageDatas = selectedImageDatas
         
-        guard !content.isEmpty || imageData != nil else { 
+        guard !content.isEmpty || !imageDatas.isEmpty else { 
             expandColor = false
             return 
         }
         
         let userMessage = ChatMessage(
             role: .user,
-            content: content.isEmpty ? "What's in this image?" : content,
-            imageData: imageData
+            content: content.isEmpty && !imageDatas.isEmpty ? "What's in this image?" : content,
+            imageDatas: imageDatas
         )
         messages.append(userMessage)
         
@@ -64,7 +64,7 @@ class ChatService {
         
         // Clear the input state
         currentMessageText = ""
-        selectedImageData = nil
+        selectedImageDatas = []
         
         await streamChatCompletion(with: client)
         
@@ -196,7 +196,7 @@ class ChatService {
                         let newMessage = ChatMessage(
                             role: msg.role,
                             content: msg.content,
-                            imageData: msg.imageData,
+                            imageDatas: msg.imageDatas,
                             toolCalls: updatedToolCalls,
                             createdAt: msg.createdAt
                         )

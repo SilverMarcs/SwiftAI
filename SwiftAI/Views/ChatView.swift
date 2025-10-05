@@ -17,11 +17,10 @@ struct ChatView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                ForEach(service.messages, id: \.id) { message in
+                ForEach(service.messages, id: \.self) { message in
                     MessageRow(message: message)
                         .padding(.vertical, 2)
                 }
-//                .id(service.updateTrigger) // Force re-render when updateTrigger changes
                 
                 if service.isLoading {
                     ProgressView()
@@ -33,7 +32,10 @@ struct ChatView: View {
                     .frame(height: service.expandColor ? 400 : 1)
                     .id("bottom")
             }
-//            .contentMargins(5)
+            .navigationTitle("Chat")
+            .toolbar {
+                ChatToolbar(service: service)
+            }
             .scenePadding(.horizontal)
             .toolbarTitleDisplayMode(.inline)
             .searchable(text: $service.currentMessageText, isPresented: $isFocused, prompt: "Ask Anything")
@@ -41,34 +43,32 @@ struct ChatView: View {
               sendMessage(proxy: proxy)
             }
             .safeAreaBar(edge: .bottom) {
-                if let imageData = service.selectedImageData, let uiImage = UIImage(data: imageData) {
-                    HStack {
-                        Image(uiImage: uiImage)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 100, height: 100)
-                            .clipShape(.rect(cornerRadius: 8))
-                            .overlay(alignment: .topTrailing) {
-                                Button {
-                                    service.selectedImageData = nil
-                                } label: {
-                                    Image(systemName: "xmark")
-                                }
-                                .buttonStyle(.glass)
-                                .controlSize(.mini)
-                                .buttonBorderShape(.circle)
-                                .padding(4)
+                if !service.selectedImageDatas.isEmpty {
+                    FlowLayout {
+                        ForEach(Array(service.selectedImageDatas.enumerated()), id: \.offset) { index, imageData in
+                            if let uiImage = UIImage(data: imageData) {
+                                Image(uiImage: uiImage)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 100, height: 100)
+                                    .clipShape(.rect(cornerRadius: 8))
+                                    .overlay(alignment: .topTrailing) {
+                                        Button {
+                                            service.selectedImageDatas.remove(at: index)
+                                        } label: {
+                                            Image(systemName: "xmark")
+                                        }
+                                        .buttonStyle(.glass)
+                                        .controlSize(.mini)
+                                        .buttonBorderShape(.circle)
+                                        .padding(4)
+                                    }
                             }
-                        
-                        Spacer()
+                        }
                     }
                     .padding(.horizontal)
                     .padding(.vertical, 8)
                 }
-            }
-            .navigationTitle("Chat")
-            .toolbar {
-                ChatToolbar(service: service)
             }
         }
     }
