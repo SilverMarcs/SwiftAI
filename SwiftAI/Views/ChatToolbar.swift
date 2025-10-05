@@ -9,7 +9,7 @@ import SwiftUI
 import PhotosUI
 
 struct ChatToolbar: ToolbarContent {
-    @Bindable var service: OpenAIService
+    @Bindable var service: ChatService
     
     @State private var showSettings = false
     @State private var showPhotosPicker = false

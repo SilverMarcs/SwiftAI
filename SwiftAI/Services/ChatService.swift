@@ -10,7 +10,7 @@ import PhotosUI
 import SwiftUI
 
 @Observable
-class OpenAIService {
+class ChatService {
     var messages: [ChatMessage] = []
     private(set) var isLoading = false
     
@@ -111,14 +111,14 @@ class OpenAIService {
             switch message.role {
             case .system:
                 return ChatRequestMessage(
-                    role: "system",
-                    content: .string(message.content)
+                    role: message.role,
+                    content: [MessageContent(type: "text", text: message.content, imageUrl: nil)]
                 )
                 
             case .developer:
                 return ChatRequestMessage(
-                    role: "developer",
-                    content: .string(message.content)
+                    role: message.role,
+                    content: [MessageContent(type: "text", text: message.content, imageUrl: nil)]
                 )
                 
             case .user:
@@ -132,15 +132,15 @@ class OpenAIService {
                             imageUrl: MessageContent.ImageURL(url: imageURL, detail: "auto")
                         )
                     ]
-                    return ChatRequestMessage(role: "user", content: .parts(parts))
+                    return ChatRequestMessage(role: message.role, content: parts)
                 } else {
-                    return ChatRequestMessage(role: "user", content: .string(message.content))
+                    return ChatRequestMessage(role: message.role, content: [MessageContent(type: "text", text: message.content, imageUrl: nil)])
                 }
                 
             case .assistant:
                 return ChatRequestMessage(
-                    role: "assistant",
-                    content: .string(message.content)
+                    role: message.role,
+                    content: [MessageContent(type: "text", text: message.content, imageUrl: nil)]
                 )
                 
             case .tool:

@@ -9,7 +9,7 @@ import SwiftUI
 import PhotosUI
 
 struct ChatView: View {
-    @Bindable var service: OpenAIService
+    @Bindable var service: ChatService
     
     @State private var isFocused: Bool = false
     
