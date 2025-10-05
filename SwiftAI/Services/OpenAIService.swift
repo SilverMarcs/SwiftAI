@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import OpenAI
 import PhotosUI
 import SwiftUI
 
@@ -30,17 +29,10 @@ class OpenAIService {
         }
         
         let apiKey = UserDefaults.standard.string(forKey: "apiKey") ?? ""
-        let baseURL = UserDefaults.standard.string(forKey: "baseURL") ?? "api.openai.com"
+        let baseURL = UserDefaults.standard.string(forKey: "baseURL") ?? "https://api.openai.com/v1"
         let model = UserDefaults.standard.string(forKey: "model") ?? "gpt-4o"
         
-        let (host, basePath) = parseBaseURL(baseURL)
-        
-        let config = OpenAI.Configuration(
-            token: apiKey,
-            host: host,
-            basePath: basePath
-        )
-        let openAI = OpenAI(configuration: config)
+        let client = OpenAIClient(apiKey: apiKey, baseURL: baseURL, model: model)
         
         let content = currentMessageText.trimmingCharacters(in: .whitespacesAndNewlines)
         
@@ -76,24 +68,20 @@ class OpenAIService {
         currentMessageText = ""
         selectedImage = nil
         
-        await streamChatCompletion(with: openAI, model: model)
+        await streamChatCompletion(with: client)
         
         withAnimation {
             expandColor = false
         }
     }
     
-    private func streamChatCompletion(with openAI: OpenAI, model: String) async {
+    private func streamChatCompletion(with client: OpenAIClient) async {
         isLoading = true
         defer { isLoading = false }
         
         do {
-            let query = ChatQuery(
-                messages: convertToAPIMessages(),
-                model: .init(model)
-            )
-            
-            let stream: AsyncThrowingStream<ChatStreamResult, Error> = openAI.chatsStream(query: query)
+            let requestMessages = convertToAPIMessages()
+            let stream = client.streamChatCompletion(messages: requestMessages)
             
             for try await result in stream {
                 guard let choice = result.choices.first else { continue }
@@ -106,33 +94,54 @@ class OpenAIService {
                         messages[lastIndex] = msg
                     }
                 }
+                
+                // Handle tool calls if needed (can be extended later)
+                if let toolCalls = choice.delta.toolCalls {
+                    // Tool calling support can be added here
+                    print("Tool calls received: \(toolCalls)")
+                }
             }
         } catch {
-            print(error.localizedDescription)
+            print("Error: \(error.localizedDescription)")
         }
     }
     
-    private func convertToAPIMessages() -> [ChatQuery.ChatCompletionMessageParam] {
+    private func convertToAPIMessages() -> [ChatRequestMessage] {
         messages.compactMap { message in
             switch message.role {
             case .system:
-                return .system(.init(content: .textContent(message.content)))
+                return ChatRequestMessage(
+                    role: "system",
+                    content: .string(message.content)
+                )
                 
             case .developer:
-                return .developer(.init(content: .textContent(message.content)))
+                return ChatRequestMessage(
+                    role: "developer",
+                    content: .string(message.content)
+                )
                 
             case .user:
                 if let imageData = message.imageData {
-                    return .user(.init(content: .contentParts([
-                        .text(.init(text: message.content)),
-                        .image(.init(imageUrl: .init(imageData: imageData, detail: nil)))
-                    ])))
+                    let imageURL = OpenAIClient.imageDataURL(from: imageData)
+                    let parts: [MessageContent] = [
+                        MessageContent(type: "text", text: message.content, imageUrl: nil),
+                        MessageContent(
+                            type: "image_url",
+                            text: nil,
+                            imageUrl: MessageContent.ImageURL(url: imageURL, detail: "auto")
+                        )
+                    ]
+                    return ChatRequestMessage(role: "user", content: .parts(parts))
                 } else {
-                    return .user(.init(content: .string(message.content)))
+                    return ChatRequestMessage(role: "user", content: .string(message.content))
                 }
                 
             case .assistant:
-                return .assistant(.init(content: .textContent(message.content)))
+                return ChatRequestMessage(
+                    role: "assistant",
+                    content: .string(message.content)
+                )
                 
             case .tool:
                 return nil
@@ -142,42 +151,5 @@ class OpenAIService {
     
     func clearMessages() {
         messages.removeAll()
-    }
-    
-    private func parseBaseURL(_ url: String) -> (host: String, basePath: String) {
-        // Handle different URL formats
-        let trimmedURL = url.trimmingCharacters(in: .whitespacesAndNewlines)
-        
-        var host = "api.openai.com"
-        var basePath = "/v1"
-        
-        if trimmedURL.contains("://") {
-            // Full URL like https://openrouter.ai/api
-            if let urlComponents = URLComponents(string: trimmedURL) {
-                host = urlComponents.host ?? "api.openai.com"
-                basePath = urlComponents.path.isEmpty ? "/v1" : urlComponents.path
-            }
-        } else if trimmedURL.contains("/") {
-            // Host with path like openrouter.ai/api
-            let components = trimmedURL.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: true)
-            if components.count >= 2 {
-                host = String(components[0])
-                basePath = "/" + components[1...].joined(separator: "/")
-            } else {
-                host = trimmedURL
-                basePath = "/v1"
-            }
-        } else {
-            // Just host like api.openai.com
-            host = trimmedURL
-            basePath = "/v1"
-        }
-        
-        // Ensure basePath starts with /
-        if !basePath.hasPrefix("/") {
-            basePath = "/" + basePath
-        }
-        
-        return (host, basePath)
     }
 }

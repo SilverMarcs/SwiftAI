@@ -11,7 +11,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) var dismiss
     
     @AppStorage("apiKey") private var apiKey = ""
-    @AppStorage("baseURL") private var baseURL = "api.openai.com"
+    @AppStorage("baseURL") private var baseURL = "https://api.openai.com/v1"
     @AppStorage("model") private var model = "gpt-4o"
     
     var body: some View {

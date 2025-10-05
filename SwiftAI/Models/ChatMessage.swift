@@ -7,17 +7,16 @@
 
 import Foundation
 import SwiftUI
-import OpenAI
 
 struct ChatMessage: Identifiable, Equatable, Hashable {
     let id: UUID = UUID()
-    let role: ChatQuery.ChatCompletionMessageParam.Role
+    let role: MessageRole
     var content: String
     let imageData: Data?
     let createdAt: Date
     
     init(
-        role: ChatQuery.ChatCompletionMessageParam.Role,
+        role: MessageRole,
         content: String,
         imageData: Data? = nil,
         createdAt: Date = Date()
