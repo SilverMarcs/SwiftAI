@@ -9,100 +9,104 @@ import SwiftUI
 import PhotosUI
 
 struct ChatView: View {
-    let service: OpenAIService
+    @Bindable var service: OpenAIService
     
-    @State private var messageText = ""
-    @State private var selectedImage: PhotosPickerItem?
-    @State private var imageData: Data?
-    @State private var showSettings = false
+    @State private var isFocused: Bool = false
+    @State private var showSearchSheet = false
     
     var body: some View {
-        VStack(spacing: 0) {
-            // Messages list
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: 16) {
-                        ForEach(service.messages) { message in
-                            MessageRow(message: message)
-                            .id(message.id)
-                        }
-                        
-                        if service.isLoading {
-                            HStack {
-                                ProgressView()
-                                    .padding(.leading)
-                                Spacer()
-                            }
-                        }
-                        
-                        if let error = service.error {
-                            Text("Error: \(error)")
-                                .foregroundStyle(.red)
-                                .padding()
-                        }
-                    }
-                    .padding(.vertical)
+        // Messages list
+        ScrollViewReader { proxy in
+            ScrollView {
+                ForEach(service.messages) { message in
+                    MessageRow(message: message)
+                        .id(message.id)
                 }
-                .onChange(of: service.messages.count) { _, _ in
-                    if let lastMessage = service.messages.last {
-                        withAnimation {
-                            proxy.scrollTo(lastMessage.id, anchor: .bottom)
-                        }
+                
+                if service.isLoading {
+                    HStack {
+                        ProgressView()
+                            .padding(.leading)
+                        Spacer()
+                    }
+                }
+                
+                if let error = service.error {
+                    Text("Error: \(error)")
+                        .foregroundStyle(.red)
+                        .padding()
+                }
+            }
+            .contentMargins(5)
+            .onChange(of: service.messages.count) { _, _ in
+                if let lastMessage = service.messages.last {
+                    withAnimation {
+                        proxy.scrollTo(lastMessage.id, anchor: .bottom)
                     }
                 }
             }
-            
-            // Input area
-            ChatInputView(
-                messageText: $messageText,
-                selectedImage: $selectedImage,
-                imageData: $imageData,
-                isLoading: service.isLoading,
-                onSend: sendMessage
-            )
         }
-        .navigationTitle("SwiftAI Chat")
+        .toolbarTitleDisplayMode(.inline)
+        .searchable(text: $service.currentMessageText, isPresented: $isFocused, prompt: "Ask Anything")
+        .onChange(of: isFocused) { _, newValue in
+            if newValue {
+                showSearchSheet = true
+                isFocused = false
+            }
+        }
+        .safeAreaBar(edge: .bottom) {
+            if service.selectedImage != nil {
+                Image(systemName: "photo")
+                    .imageScale(.large)
+                    .padding()
+                    .background(.background.secondary, in: .rect(cornerRadius: 12))
+                    .padding(.horizontal)
+                    .padding(.vertical, 8)
+                    .frame(alignment: .leading)
+                    .overlay(alignment: .topTrailing) {
+                        Button {
+                            service.selectedImage = nil
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                        }
+                        .padding(4)
+                    }
+            }
+        }
+        .navigationTitle("Chat")
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    showSettings = true
-                } label: {
-                    Image(systemName: "gear")
-                }
-            }
-            
-            ToolbarItem(placement: .secondaryAction) {
-                Button(role: .destructive) {
-                    service.clearMessages()
-                } label: {
-                    Label("Clear", systemImage: "trash")
-                }
-                .disabled(service.messages.isEmpty)
-            }
+            ChatToolbar(service: service)
         }
-        .sheet(isPresented: $showSettings) {
-            SettingsView(settings: service.settings)
-                .onDisappear {
-                    service.updateClient()
-                }
+        .sheet(isPresented: $showSearchSheet) {
+            SearchInputView(messageText: $service.currentMessageText, onSend: sendMessage)
         }
     }
     
     private func sendMessage() {
-        let text = messageText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty || imageData != nil else { return }
-        
-        let currentImageData = imageData
-        
         Task {
-            await service.sendMessage(
-                content: text.isEmpty ? "What's in this image?" : text,
-                imageData: currentImageData
-            )
+            await service.sendMessage()
         }
-        
-        messageText = ""
-        imageData = nil
-        selectedImage = nil
+    }
+}
+
+struct SearchInputView: View {
+    @Binding var messageText: String
+    let onSend: () -> Void
+    
+    @Environment(\.dismiss) var dismiss
+    @FocusState private var isFocused
+    
+    var body: some View {
+        Form {
+            TextField("Ask Anything", text: $messageText, axis: .vertical)
+                .focused($isFocused)
+                .onSubmit {
+                    onSend()
+                    dismiss()
+                }
+                .task {
+                    isFocused.toggle()
+                }
+        }
     }
 }

@@ -7,12 +7,17 @@
 
 import Foundation
 import OpenAI
+import PhotosUI
+import SwiftUI
 
 @Observable
 class OpenAIService {
     private(set) var messages: [ChatMessage] = []
     private(set) var isLoading = false
     private(set) var error: String?
+    
+    var currentMessageText = ""
+    var selectedImage: PhotosPickerItem?
     
     private var openAI: OpenAI?
     let settings: AppSettings
@@ -36,18 +41,32 @@ class OpenAIService {
         openAI = OpenAI(configuration: config)
     }
     
-    func sendMessage(content: String, imageData: Data? = nil) async {
+    func sendMessage() async {
         guard openAI != nil else {
             error = "Please configure API settings"
             return
         }
         
+        let content = currentMessageText.trimmingCharacters(in: .whitespacesAndNewlines)
+        
+        // Convert selectedImage to Data if present
+        var imageData: Data?
+        if let selectedImage = selectedImage {
+            imageData = try? await selectedImage.loadTransferable(type: Data.self)
+        }
+        
+        guard !content.isEmpty || imageData != nil else { return }
+        
         let userMessage = ChatMessage(
             role: .user,
-            content: content,
+            content: content.isEmpty ? "What's in this image?" : content,
             imageData: imageData
         )
         messages.append(userMessage)
+        
+        // Clear the input state
+        currentMessageText = ""
+        selectedImage = nil
         
         await streamChatCompletion()
     }
