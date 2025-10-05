@@ -11,7 +11,7 @@ import UIKit
 struct ImageEditTool: Tool {
     let name = "edit_image"
     let toolType: ToolType = .imageEdit
-    let description = "Edits an existing image based on a text prompt."
+    let description = "Edits an existing image or image based on a text prompt. If teh user asks to edit multipel iamegs, you must inform thatyou can only edit single image but you may take insiration frm multiple images and edit into one singular image"
     let parameters: [String: Any] = [
         "type": "object",
         "properties": [
