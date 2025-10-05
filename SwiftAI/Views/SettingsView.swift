@@ -12,7 +12,7 @@ struct SettingsView: View {
     
     @AppStorage("apiKey") private var apiKey = ""
     @AppStorage("baseURL") private var baseURL = "https://api.openai.com/v1"
-    @AppStorage("model") private var model = "gpt-4o"
+    @AppStorage("model") private var model = "gpt-5-mini"
     
     var body: some View {
         NavigationStack {
@@ -30,6 +30,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {

@@ -81,7 +81,12 @@ class ChatService {
         
         do {
             let requestMessages = messages.compactMap { $0.toAPIMessage() }
-            let stream = client.streamChatCompletion(messages: requestMessages)
+            
+            // Include tools in the request
+            let tools = ToolRegistry.allTools.map { $0.toAPITool() }
+            let stream = client.streamChatCompletion(messages: requestMessages, tools: tools)
+            
+            var accumulatedToolCalls = [Int: (id: String?, name: String?, arguments: String)]()
             
             for try await result in stream {
                 guard let choice = result.choices.first else { continue }
@@ -95,14 +100,77 @@ class ChatService {
                     }
                 }
                 
-                // Handle tool calls if needed (can be extended later)
-                if let toolCalls = choice.delta.tool_calls {
-                    // Tool calling support can be added here
-                    print("Tool calls received: \(toolCalls)")
+                // Handle tool calls streaming
+                if let toolCallDeltas = choice.delta.tool_calls {
+                    for toolCallDelta in toolCallDeltas {
+                        let index = toolCallDelta.index ?? 0
+                        
+                        // Initialize or update the tool call at this index
+                        if accumulatedToolCalls[index] == nil {
+                            accumulatedToolCalls[index] = (
+                                id: toolCallDelta.id,
+                                name: toolCallDelta.function?.name,
+                                arguments: ""
+                            )
+                        }
+                        
+                        // Update ID if provided
+                        if let id = toolCallDelta.id {
+                            accumulatedToolCalls[index]?.id = id
+                        }
+                        
+                        // Update function name if provided
+                        if let name = toolCallDelta.function?.name {
+                            accumulatedToolCalls[index]?.name = name
+                        }
+                        
+                        // Append arguments if provided
+                        if let argumentsDelta = toolCallDelta.function?.arguments {
+                            accumulatedToolCalls[index]?.arguments += argumentsDelta
+                        }
+                    }
+                }
+                
+                // Handle finish reason - tool calls
+                if let finishReason = choice.finish_reason, finishReason == "tool_calls" {
+                    // Convert accumulated tool calls to ToolCall objects
+                    let toolCalls = accumulatedToolCalls.values.compactMap { tc -> ToolCall? in
+                        guard let id = tc.id, let name = tc.name else { return nil }
+                        return ToolCall(id: id, name: name, arguments: tc.arguments)
+                    }
+                    
+                    // Update the last assistant message with tool calls
+                    if let lastIndex = messages.indices.last, messages[lastIndex].role == .assistant {
+                        var msg = messages[lastIndex]
+                        msg.toolCalls = toolCalls
+                        messages[lastIndex] = msg
+                    }
+                    
+                    // Execute tool calls and add results
+                    await executeToolCalls(toolCalls)
+                    
+                    // Continue the conversation with tool results
+                    await streamChatCompletion(with: client)
                 }
             }
         } catch {
             print("Error: \(error.localizedDescription)")
+        }
+    }
+    
+    private func executeToolCalls(_ toolCalls: [ToolCall]) async {
+        for var toolCall in toolCalls {
+            // Execute the tool
+            let result = ToolRegistry.executeTool(name: toolCall.name, arguments: toolCall.arguments)
+            toolCall.result = result
+            
+            // Add a tool message with the result
+            let toolMessage = ChatMessage(
+                role: .tool,
+                content: toolCall.name,
+                toolCalls: [toolCall]
+            )
+            messages.append(toolMessage)
         }
     }
     

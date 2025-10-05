@@ -14,17 +14,20 @@ struct ChatMessage: Identifiable, Equatable, Hashable {
     let role: MessageRole
     var content: String
     let imageData: Data?
+    var toolCalls: [ToolCall]
     let createdAt: Date
     
     init(
         role: MessageRole,
         content: String,
         imageData: Data? = nil,
+        toolCalls: [ToolCall] = [],
         createdAt: Date = Date()
     ) {
         self.role = role
         self.content = content
         self.imageData = imageData
+        self.toolCalls = toolCalls
         self.createdAt = createdAt
     }
     
@@ -53,12 +56,38 @@ struct ChatMessage: Identifiable, Equatable, Hashable {
             }
             
         case .assistant:
-            return ChatRequestMessage(
-                role: role,
-                content: [MessageContent(text: content)]
-            )
+            // Include tool calls in assistant messages if present
+            if !toolCalls.isEmpty {
+                return ChatRequestMessage(
+                    role: role,
+                    content: [MessageContent(text: content)],
+                    toolCalls: toolCalls.map { tc in
+                        ChatRequestMessage.ToolCallInfo(
+                            id: tc.id,
+                            type: "function",
+                            function: ChatRequestMessage.ToolCallInfo.FunctionInfo(
+                                name: tc.name,
+                                arguments: tc.arguments
+                            )
+                        )
+                    }
+                )
+            } else {
+                return ChatRequestMessage(
+                    role: role,
+                    content: [MessageContent(text: content)]
+                )
+            }
             
         case .tool:
+            // Tool result messages - one per tool call
+            if let firstToolCall = toolCalls.first {
+                return ChatRequestMessage(
+                    role: role,
+                    content: [MessageContent(text: firstToolCall.result ?? "")],
+                    toolCallId: firstToolCall.id
+                )
+            }
             return nil
         }
     }
