@@ -190,7 +190,7 @@ class ChatService {
                 messages.append(toolMessage)
             } else {
                 if let lastIndex = messages.indices.last, messages[lastIndex].role == .assistant {
-                    var msg = messages[lastIndex]
+                    let msg = messages[lastIndex]
                     var updatedToolCalls = msg.toolCalls
                     if let idx = updatedToolCalls.firstIndex(where: { $0.id == toolCall.id }) {
                         updatedToolCalls[idx] = toolCall
