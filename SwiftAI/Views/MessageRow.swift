@@ -28,19 +28,31 @@ struct MessageRow: View {
             
             // Message content
             if !message.content.isEmpty {
+//                Group {
+//                    if message.role == .user {
+//                        Text(message.content)
+//                            .background(.blue.gradient)
+//                            .foregroundStyle(.white)
+//                    } else if message.role == .assistant {
+//                        Text(message.content)
+//                            .background(.background.secondary)
+//                    }
+//                }
+//                .padding(.horizontal, 14)
+//                .padding(.vertical, 10)
+//                .cornerRadius(24)
                 Group {
                     if message.role == .user {
                         Text(message.content)
-                            .background(.blue.gradient)
+                            .padding(12)
+                            .glassEffect(.regular.tint(.accentColor), in: .rect(cornerRadius: 24))
                             .foregroundStyle(.white)
                     } else if message.role == .assistant {
                         Text(message.content)
-                            .background(.background.secondary)
+                            .padding(12)
+                            .glassEffect(in: .rect(cornerRadius: 24))
                     }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .cornerRadius(24)
             }
             
             // Tool calls display

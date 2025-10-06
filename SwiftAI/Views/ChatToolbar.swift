@@ -27,23 +27,36 @@ struct ChatToolbar: ToolbarContent {
             }
         }
         
-        ToolbarItem(placement: .bottomBar) {
-            Menu {
-                Section {
-                    Button(role: .destructive) {
-                        service.clearMessages()
-                    } label: {
-                        Label("Clear Messages", systemImage: "trash")
-                    }
-                }
-                
-                Button {
-                    showPhotosPicker = true
-                } label: {
-                    Label("Add photo", systemImage: "photo")
-                }
+        ToolbarItem(placement: .cancellationAction) {
+            Button {
+                service.clearMessages()
             } label: {
-                Label("Menu", systemImage: "plus")
+                Text("Clear")
+            }
+        }
+        
+        ToolbarItem(placement: .bottomBar) {
+//            Menu {
+//                Section {
+//                    Button(role: .destructive) {
+//                        service.clearMessages()
+//                    } label: {
+//                        Label("Clear Messages", systemImage: "trash")
+//                    }
+//                }
+//                
+//                Button {
+//                    showPhotosPicker = true
+//                } label: {
+//                    Label("Add photo", systemImage: "photo")
+//                }
+//            } label: {
+//                Label("Menu", systemImage: "plus")
+//            }
+            Button {
+                showPhotosPicker = true
+            } label: {
+                Label("Add photo", systemImage: "plus")
             }
             .photosPicker(isPresented: $showPhotosPicker, selection: $selectedPhotos, maxSelectionCount: 10, matching: .images)
             .onChange(of: selectedPhotos) { _, newValue in

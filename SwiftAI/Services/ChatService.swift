@@ -100,7 +100,7 @@ class ChatService {
                 if let contentDelta = choice.delta.content {
                     if let lastIndex = messages.indices.last, messages[lastIndex].role == .assistant {
                         var msg = messages[lastIndex]
-                        msg.appendContent(contentDelta)
+                        msg.appendContent(contentDelta.trimmingCharacters(in: .whitespacesAndNewlines))
                         messages[lastIndex] = msg
                     }
                 }
