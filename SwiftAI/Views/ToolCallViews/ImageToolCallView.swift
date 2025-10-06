@@ -18,8 +18,8 @@ struct ImageToolCallView: View {
                     .padding(-5)
             }
             
-            if !toolCall.resultData.isEmpty {
-                ForEach(toolCall.resultData, id: \.self) { imageData in
+            if let result = toolCall.result, !result.data.isEmpty {
+                ForEach(result.data, id: \.self) { imageData in
                     if let image = UIImage(data: imageData) {
                         Image(uiImage: image)
                             .resizable()

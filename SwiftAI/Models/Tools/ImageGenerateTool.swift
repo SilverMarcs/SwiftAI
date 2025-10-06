@@ -10,7 +10,6 @@ import UIKit
 
 struct ImageGenerateTool: Tool {
     let name = "generate_image"
-    let toolType: ToolType = .imageGenerate
     let description = "Generates an image from a text prompt using AI."
     let parameters: [String: Any] = [
         "type": "object",
@@ -26,11 +25,11 @@ struct ImageGenerateTool: Tool {
         guard let data = arguments.data(using: .utf8),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let prompt = json["prompt"] as? String else {
-            return ToolResult(text: "Invalid prompt")
+            return ToolResult(text: "Invalid prompt", data: [])
         }
         
         guard let apiKey = UserDefaults.standard.string(forKey: "wavespeedApiKey"), !apiKey.isEmpty else {
-            return ToolResult(text: "API key not configured")
+            return ToolResult(text: "API key not configured", data: [])
         }
         
         let url = URL(string: "https://api.wavespeed.ai/api/v3/google/nano-banana/text-to-image")!
@@ -52,7 +51,7 @@ struct ImageGenerateTool: Tool {
             guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let dataObj = json["data"] as? [String: Any],
                   let outputs = dataObj["outputs"] as? [String] else {
-                return ToolResult(text: "Failed to generate image")
+                return ToolResult(text: "Failed to generate image", data: [])
             }
             
             // Fetch all images from outputs
@@ -66,7 +65,7 @@ struct ImageGenerateTool: Tool {
             
             return ToolResult(text: "", data: imageDataArray)
         } catch {
-            return ToolResult(text: "Network error")
+            return ToolResult(text: "Network error", data: [])
         }
     }
 }

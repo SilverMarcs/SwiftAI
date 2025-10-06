@@ -87,7 +87,7 @@ struct ChatMessage: Identifiable, Equatable, Hashable {
             if let firstToolCall = toolCalls.first {
                 return ChatRequestMessage(
                     role: role,
-                    content: [MessageContent(text: firstToolCall.result ?? "")],
+                    content: [MessageContent(text: firstToolCall.result?.text ?? "")],
                     toolCallId: firstToolCall.id
                 )
             }

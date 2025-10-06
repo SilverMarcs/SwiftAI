@@ -10,7 +10,6 @@ import UIKit
 
 struct ImageEditTool: Tool {
     let name = "edit_image"
-    let toolType: ToolType = .imageEdit
     let description = "Edits an existing image or image based on a text prompt. If teh user asks to edit multipel iamegs, you must inform thatyou can only edit single image but you may take insiration frm multiple images and edit into one singular image"
     let parameters: [String: Any] = [
         "type": "object",
@@ -26,11 +25,11 @@ struct ImageEditTool: Tool {
         guard let data = arguments.data(using: .utf8),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let editPrompt = json["prompt"] as? String else {
-            return ToolResult(text: "Invalid prompt")
+            return ToolResult(text: "Invalid prompt", data: [])
         }
         
         guard let apiKey = UserDefaults.standard.string(forKey: "wavespeedApiKey"), !apiKey.isEmpty else {
-            return ToolResult(text: "API key not configured")
+            return ToolResult(text: "API key not configured", data: [])
         }
         
         // Collect all images from chat history
@@ -40,14 +39,16 @@ struct ImageEditTool: Tool {
                 imageList.append(imageData.base64EncodedString())
             }
             for toolCall in message.toolCalls {
-                for resultData in toolCall.resultData {
-                    imageList.append(resultData.base64EncodedString())
+                if let result = toolCall.result {
+                    for resultData in result.data {
+                        imageList.append(resultData.base64EncodedString())
+                    }
                 }
             }
         }
         
         guard !imageList.isEmpty else {
-            return ToolResult(text: "No image found in chat history")
+            return ToolResult(text: "No image found in chat history", data: [])
         }
         
         // Build context prompt from chat history
@@ -84,7 +85,7 @@ struct ImageEditTool: Tool {
             guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let dataObj = json["data"] as? [String: Any],
                   let outputs = dataObj["outputs"] as? [String] else {
-                return ToolResult(text: "Failed to edit image")
+                return ToolResult(text: "Failed to edit image", data: [])
             }
             
             // Fetch all images from outputs
@@ -98,7 +99,7 @@ struct ImageEditTool: Tool {
             
             return ToolResult(text: "", data: imageDataArray)
         } catch {
-            return ToolResult(text: "Network error")
+            return ToolResult(text: "Network error", data: [])
         }
     }
 }

@@ -11,10 +11,10 @@ struct ToolCallView: View {
     let toolCall: ToolCall
     
     var body: some View {
-        switch toolCall.toolType {
-        case .imageGenerate, .imageEdit:
+        switch toolCall.name {
+        case "generate_image", "edit_image":
             ImageToolCallView(toolCall: toolCall)
-        case .none:
+        default:
             Text("Unknown Tool")
         }
     }

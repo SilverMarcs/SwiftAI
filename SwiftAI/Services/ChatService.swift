@@ -174,8 +174,7 @@ class ChatService {
         
         for var toolCall in toolCalls {
             let result = await ToolRegistry.executeTool(name: toolCall.name, arguments: toolCall.arguments, messages: messages)
-            toolCall.result = result.text
-            toolCall.resultData = result.data
+            toolCall.result = result
             
             let requiresFollowup = ToolRegistry.requiresFollowup(toolName: toolCall.name)
             

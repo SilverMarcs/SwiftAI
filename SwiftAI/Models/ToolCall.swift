@@ -8,32 +8,23 @@
 import Foundation
 import UIKit
 
-// MARK: - Tool Type
-
-enum ToolType: String, Codable {
-    case imageGenerate = "generate_image"
-    case imageEdit = "edit_image"
-}
-
 // MARK: - Tool Call Models
 
 struct ToolCall: Identifiable, Equatable, Hashable, Codable {
     let id: String
     let name: String
     let arguments: String
-    var result: String?
-    var resultData: [Data]
+    var result: ToolResult?
     
-    var toolType: ToolType? {
-        ToolType(rawValue: name)
+    var displayName: String {
+        name.replacingOccurrences(of: "_", with: " ").capitalized
     }
     
-    init(id: String, name: String, arguments: String, result: String? = nil, resultData: [Data] = []) {
+    init(id: String, name: String, arguments: String, result: ToolResult? = nil) {
         self.id = id
         self.name = name
         self.arguments = arguments
         self.result = result
-        self.resultData = resultData
     }
     
     func hash(into hasher: inout Hasher) {
@@ -47,14 +38,9 @@ struct ToolCall: Identifiable, Equatable, Hashable, Codable {
 
 // MARK: - Tool Result
 
-struct ToolResult {
+struct ToolResult: Codable {
     let text: String
     let data: [Data]
-    
-    init(text: String, data: [Data] = []) {
-        self.text = text
-        self.data = data
-    }
 }
 
 // MARK: - Tool Protocol
@@ -64,7 +50,6 @@ protocol Tool {
     var description: String { get }
     var parameters: [String: Any] { get }
     var requiresAIFollowup: Bool { get }
-    var toolType: ToolType { get }
     
     func executeTool(arguments: String, messages: [ChatMessage]) async -> ToolResult
 }
@@ -103,7 +88,7 @@ struct ToolRegistry {
     // Execute a tool by name with message history
     static func executeTool(name: String, arguments: String, messages: [ChatMessage] = []) async -> ToolResult {
         guard let tool = allTools.first(where: { $0.name == name }) else {
-            return ToolResult(text: "Error: Tool '\(name)' not found")
+            return ToolResult(text: "Error: Tool '\(name)' not found", data: [])
         }
         return await tool.executeTool(arguments: arguments, messages: messages)
     }
