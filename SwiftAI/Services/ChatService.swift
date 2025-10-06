@@ -83,7 +83,7 @@ class ChatService {
             // Add system message for concise responses
             let systemMessage = ChatRequestMessage(
                 role: .system,
-                content: [MessageContent(text: "keep your response very concise.")]
+                content: [MessageContent(text: "Keep your response very concise. Even though you have capabilites of image generation and image editig, your full capabilitis exceed much beyond that. You are a general purpose assistant")]
             )
             let messagesWithSystem = [systemMessage] + requestMessages
             

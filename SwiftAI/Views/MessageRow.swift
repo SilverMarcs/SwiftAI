@@ -7,6 +7,7 @@
 
 import SwiftUI
 import OpenAI
+import SwiftMediaViewer
 
 struct MessageRow: View {
     let message: ChatMessage
@@ -17,29 +18,29 @@ struct MessageRow: View {
             if !message.imageDatas.isEmpty {
                 FlowLayout {
                     ForEach(Array(message.imageDatas.enumerated()), id: \.offset) { _, imageData in
-                        if let uiImage = UIImage(data: imageData) {
-                            Image(uiImage: uiImage)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(maxWidth: 150, maxHeight: 150)
-                                .cornerRadius(8)
-                        }
+                        SMVImageData(data: imageData)
+                            .scaledToFill()
+                            .frame(maxWidth: 150, maxHeight: 150)
+                            .cornerRadius(8)
                     }
                 }
             }
             
             // Message content
             if !message.content.isEmpty {
-                if message.role == .user {
-                    Text(message.content)
-                        .padding(12)
-                        .background(.blue.gradient, in: .rect(cornerRadius: 24))
-                        .foregroundStyle(.white)
-                } else if message.role == .assistant {
-                    Text(message.content)
-                        .padding(12)
-                        .background(.background.secondary, in: .rect(cornerRadius: 24))
+                Group {
+                    if message.role == .user {
+                        Text(message.content)
+                            .background(.blue.gradient)
+                            .foregroundStyle(.white)
+                    } else if message.role == .assistant {
+                        Text(message.content)
+                            .background(.background.secondary)
+                    }
                 }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .cornerRadius(24)
             }
             
             // Tool calls display
