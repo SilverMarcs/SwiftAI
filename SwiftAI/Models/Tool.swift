@@ -64,7 +64,7 @@ enum Tool: String, Codable, CaseIterable {
         }
     }
     
-    func execute(arguments: String, messages: [ChatMessage]) async -> ToolCall.Result {
+    func execute(arguments: String, messages: [ChatMessage]) async -> ToolCall.Result? {
         switch self {
         case .generateImage:
             return await executeGenerateImage(arguments: arguments)

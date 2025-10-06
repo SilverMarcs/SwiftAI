@@ -8,15 +8,15 @@
 import Foundation
 
 extension Tool {
-    internal func executeGenerateImage(arguments: String) async -> ToolCall.Result {
+    internal func executeGenerateImage(arguments: String) async -> ToolCall.Result? {
         guard let data = arguments.data(using: .utf8),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let prompt = json["prompt"] as? String else {
-            return ToolCall.Result(text: "Invalid prompt", data: [])
+            return nil
         }
         
         guard let apiKey = UserDefaults.standard.string(forKey: "wavespeedApiKey"), !apiKey.isEmpty else {
-            return ToolCall.Result(text: "API key not configured", data: [])
+            return nil
         }
         
         let url = URL(string: "https://api.wavespeed.ai/api/v3/google/nano-banana/text-to-image")!
@@ -38,7 +38,7 @@ extension Tool {
             guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let dataObj = json["data"] as? [String: Any],
                   let outputs = dataObj["outputs"] as? [String] else {
-                return ToolCall.Result(text: "Failed to generate image", data: [])
+                return nil
             }
             
             var imageDataArray: [Data] = []
@@ -51,19 +51,19 @@ extension Tool {
             
             return ToolCall.Result(text: "", data: imageDataArray)
         } catch {
-            return ToolCall.Result(text: "Network error", data: [])
+            return nil
         }
     }
     
-    internal func executeEditImage(arguments: String, messages: [ChatMessage]) async -> ToolCall.Result {
+    internal func executeEditImage(arguments: String, messages: [ChatMessage]) async -> ToolCall.Result? {
         guard let data = arguments.data(using: .utf8),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let editPrompt = json["prompt"] as? String else {
-            return ToolCall.Result(text: "Invalid prompt", data: [])
+            return nil
         }
         
         guard let apiKey = UserDefaults.standard.string(forKey: "wavespeedApiKey"), !apiKey.isEmpty else {
-            return ToolCall.Result(text: "API key not configured", data: [])
+            return nil
         }
         
         // Collect all images from chat history
@@ -82,7 +82,7 @@ extension Tool {
         }
         
         guard !imageList.isEmpty else {
-            return ToolCall.Result(text: "No image found in chat history", data: [])
+            return nil
         }
         
         // Build context prompt from chat history
@@ -118,7 +118,7 @@ extension Tool {
             guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let dataObj = json["data"] as? [String: Any],
                   let outputs = dataObj["outputs"] as? [String] else {
-                return ToolCall.Result(text: "Failed to edit image", data: [])
+                return nil
             }
             
             var imageDataArray: [Data] = []
@@ -131,7 +131,7 @@ extension Tool {
             
             return ToolCall.Result(text: "", data: imageDataArray)
         } catch {
-            return ToolCall.Result(text: "Network error", data: [])
+            return nil
         }
     }
 }
