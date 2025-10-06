@@ -28,18 +28,17 @@ struct MessageRow: View {
                 }
             }
             
-            
             // Message content
             if !message.content.isEmpty {
                 if message.role == .user {
                     Text(message.content)
-                        .padding(10)
-                        .background(.blue.gradient, in: .rect(cornerRadius: 14))
+                        .padding(12)
+                        .background(.blue.gradient, in: .rect(cornerRadius: 24))
                         .foregroundStyle(.white)
                 } else if message.role == .assistant {
                     Text(message.content)
-                        .padding(10)
-                        .background(.background.secondary, in: .rect(cornerRadius: 14))
+                        .padding(12)
+                        .background(.background.secondary, in: .rect(cornerRadius: 24))
                 }
             }
             

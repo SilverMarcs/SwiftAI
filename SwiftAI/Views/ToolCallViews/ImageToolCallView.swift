@@ -13,7 +13,7 @@ struct ImageToolCallView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             GroupBox {
-                Label(toolCall.name, systemImage: "photo")
+                Label(toolCall.tool.displayName, systemImage: toolCall.tool.symbol)
                     .foregroundStyle(.green.gradient)
                     .padding(-5)
             }

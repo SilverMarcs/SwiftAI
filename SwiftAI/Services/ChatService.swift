@@ -88,7 +88,7 @@ class ChatService {
             let messagesWithSystem = [systemMessage] + requestMessages
             
             // Include tools in the request
-            let tools = ToolRegistry.allTools.map { $0.toAPITool() }
+            let tools = Tool.allAPITools
             let stream = client.streamChatCompletion(messages: messagesWithSystem, tools: tools)
             
             var accumulatedToolCalls = [Int: (id: String?, name: String?, arguments: String)]()
@@ -140,8 +140,8 @@ class ChatService {
                 if let finishReason = choice.finish_reason, finishReason == "tool_calls" {
                     // Convert accumulated tool calls to ToolCall objects
                     let toolCalls = accumulatedToolCalls.values.compactMap { tc -> ToolCall? in
-                        guard let id = tc.id, let name = tc.name else { return nil }
-                        return ToolCall(id: id, name: name, arguments: tc.arguments)
+                        guard let id = tc.id, let name = tc.name, let tool = Tool(rawValue: name) else { return nil }
+                        return ToolCall(id: id, tool: tool, arguments: tc.arguments)
                     }
                     
                     // Update the last assistant message with tool calls
@@ -173,16 +173,16 @@ class ChatService {
         var needsFollowup = false
         
         for var toolCall in toolCalls {
-            let result = await ToolRegistry.executeTool(name: toolCall.name, arguments: toolCall.arguments, messages: messages)
+            let result = await toolCall.tool.execute(arguments: toolCall.arguments, messages: messages)
             toolCall.result = result
             
-            let requiresFollowup = ToolRegistry.requiresFollowup(toolName: toolCall.name)
+            let requiresFollowup = toolCall.tool.requiresAIFollowup
             
             if requiresFollowup {
                 needsFollowup = true
                 let toolMessage = ChatMessage(
                     role: .tool,
-                    content: toolCall.name,
+                    content: toolCall.tool.rawValue,
                     toolCalls: [toolCall]
                 )
                 messages.append(toolMessage)

@@ -69,7 +69,7 @@ struct ChatMessage: Identifiable, Equatable, Hashable {
                             id: tc.id,
                             type: "function",
                             function: ChatRequestMessage.ToolCallInfo.FunctionInfo(
-                                name: tc.name,
+                                name: tc.tool.rawValue,
                                 arguments: tc.arguments
                             )
                         )
